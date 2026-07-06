@@ -398,6 +398,9 @@ When adding new features:
 4. Use existing components and patterns
 5. Maintain consistent styling
 
+## 📄 License
+
+Internal project for IITM Degree Program.
 
 ---
 
