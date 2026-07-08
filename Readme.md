@@ -31,9 +31,10 @@ LibStack is a comprehensive library management application designed to streamlin
 
 ### Setup
 
-1. **Clone/Navigate to project directory**
+1. **Clone the repository**
    ```bash
-   cd "c:\Users\Aman Vishwakarma\Documents\IITM Degree level\libaray"
+   git clone <repository-url>
+   cd libstack
    ```
 
 2. **Install dependencies**
@@ -404,6 +405,6 @@ Internal project for IITM Degree Program.
 
 ---
 
-**Last Updated**: 2026-07-06  
+**Last Updated**: 2026-07-08  
 **Version**: 1.0.0  
 **Framework**: Vue 3 + Vite
