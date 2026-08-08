@@ -24,9 +24,9 @@
               <td><code class="book-code">{{ getBook(record.bookId)?.uniqueCode }}</code></td>
               <td class="font-medium">{{ getBookTitle(record.bookId) }}</td>
               <td>{{ getBook(record.bookId)?.section }}</td>
-              <td>{{ record.issueDate }}</td>
-              <td>{{ record.dueDate }}</td>
-              <td>{{ record.returnDate || '—' }}</td>
+              <td>{{ formatDate(record.issueDate) }}</td>
+              <td>{{ formatDate(record.dueDate) }}</td>
+              <td>{{ formatDate(record.returnDate) }}</td>
               <td>{{ record.renewals }}</td>
               <td>
                 <span v-if="record.fineAmount > 0" class="text-danger">Rs.{{ record.fineAmount }}</span>
@@ -67,6 +67,12 @@ const borrowStore = useBorrowStore()
 const { getBook, getBookTitle } = useLookupHelpers()
 
 const records = computed(() => [...borrowStore.getMemberRecords(auth.currentUser?.id)].reverse())
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—'
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+}
 </script>
 
 <style scoped>

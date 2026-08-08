@@ -43,8 +43,8 @@
           <p>📆 Due date: <strong>{{ computedDueDate }}</strong></p>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-lg" :disabled="!form.memberId || !form.bookId">
-          📤 Issue Book
+        <button type="submit" class="btn btn-primary btn-lg" :disabled="!form.memberId || !form.bookId || isSubmitting">
+          {{ isSubmitting ? '📤 Issuing...' : '📤 Issue Book' }}
         </button>
       </form>
     </div>
@@ -68,6 +68,7 @@ const memberSearch = ref('')
 const bookSearch = ref('')
 const message = ref('')
 const success = ref(false)
+const isSubmitting = ref(false)
 
 const filteredMembers = computed(() => {
   const q = memberSearch.value.toLowerCase()
@@ -87,15 +88,23 @@ const computedDueDate = computed(() => {
 function selectMember(m) { form.memberId = m.id; memberSearch.value = m.name }
 function selectBook(b) { form.bookId = b.id; bookSearch.value = b.title }
 
-function handleIssue() {
+async function handleIssue() {
+  if (isSubmitting.value) return
+  isSubmitting.value = true
   message.value = ''
-  const result = borrowStore.issueBook(form.memberId, form.bookId)
-  if (result.success) {
-    message.value = `Book issued! Due: ${result.record.dueDate}`
-    success.value = true
-    form.memberId = null; form.bookId = null; memberSearch.value = ''; bookSearch.value = ''
-  } else {
-    message.value = result.message; success.value = false
+  try {
+    const result = await borrowStore.issueBook(form.memberId, form.bookId)
+    if (result.success) {
+      message.value = `Book issued! Due: ${new Date(result.record.dueDate).toLocaleDateString()}`
+      success.value = true
+      form.memberId = null; form.bookId = null; memberSearch.value = ''; bookSearch.value = ''
+    } else {
+      message.value = result.message || 'Failed to issue book'; success.value = false
+    }
+  } catch (e) {
+    message.value = 'An error occurred while issuing the book.'; success.value = false
+  } finally {
+    isSubmitting.value = false
   }
 }
 </script>

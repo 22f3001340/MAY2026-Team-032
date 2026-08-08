@@ -21,7 +21,7 @@
             <h4 class="return-title">{{ getBook(record.bookId)?.title }}</h4>
             <p class="return-meta">Code: {{ getBook(record.bookId)?.uniqueCode }} · {{ getBook(record.bookId)?.section }}</p>
             <p class="return-member">Borrowed by: <strong>{{ getMemberName(record.memberId) }}</strong> ({{ getMemberCode(record.memberId) }})</p>
-            <p class="return-dates">Issued: {{ record.issueDate }} · Due: {{ record.dueDate }}</p>
+            <p class="return-dates">Issued: {{ formatDate(record.issueDate) }} · Due: {{ formatDate(record.dueDate) }}</p>
             <div class="return-badges">
               <span v-if="isOverdue(record)" class="badge badge-danger">
                 Overdue by {{ borrowStore.calculateOverdueDays(record.dueDate) }} days
@@ -83,6 +83,12 @@ function handleReturn(record) {
     lastFine.value = result.fine
     showSuccess.value = true
   }
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—'
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 </script>
 

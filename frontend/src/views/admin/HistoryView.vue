@@ -74,7 +74,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useActivityLogStore } from '../../stores/activityLog'
 import { useActivityLabels } from '../../composables/useActivityLabels'
 import { useDateFormatting } from '../../composables/useDateFormatting'
@@ -85,6 +85,10 @@ const { formatDate, formatTime } = useDateFormatting()
 
 const search = ref('')
 const typeFilter = ref('')
+
+onMounted(async () => {
+  await activityLog.fetchLogs()
+})
 
 const filteredLogs = computed(() => activityLog.getFilteredLogs(search.value, typeFilter.value))
 

@@ -20,7 +20,7 @@
           <div class="borrow-details">
             <h4>{{ getBook(record.bookId)?.title }}</h4>
             <p class="borrow-meta">{{ getBook(record.bookId)?.uniqueCode }} · {{ getBook(record.bookId)?.section }} · Shelf {{ getBook(record.bookId)?.shelfNo }}</p>
-            <p class="borrow-dates">Issued: {{ record.issueDate }} · Due: {{ record.dueDate }}</p>
+            <p class="borrow-dates">Issued: {{ formatDate(record.issueDate) }} · Due: {{ formatDate(record.dueDate) }}</p>
             <div class="borrow-badges">
               <span :class="isOverdue(record) ? 'badge badge-danger' : isDueSoon(record) ? 'badge badge-warning' : 'badge badge-info'">
                 {{ isOverdue(record) ? 'Overdue' : isDueSoon(record) ? 'Due Soon' : 'Active' }}
@@ -53,6 +53,12 @@ const { isOverdue, isDueSoon } = useLoanHelpers()
 const { getBook } = useLookupHelpers()
 
 const activeRecords = computed(() => borrowStore.getActiveRecords(auth.currentUser?.id))
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—'
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+}
 </script>
 
 <style scoped>

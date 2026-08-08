@@ -64,7 +64,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Password</label>
-          <PasswordInput v-model="regForm.password" placeholder="Default: member123" />
+          <PasswordInput v-model="regForm.password" placeholder="Default: Member@123" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-outline" @click="showRegisterModal = false">Cancel</button>
@@ -92,7 +92,7 @@ const showRegisterModal = ref(false)
 const regMessage = ref('')
 const regSuccess = ref(false)
 
-const regForm = reactive({ name: '', email: '', contact: '', password: 'member123' })
+const regForm = reactive({ name: '', email: '', contact: '', password: 'Member@123' })
 
 const filteredMembers = computed(() => {
   const q = search.value.toLowerCase()
@@ -104,21 +104,26 @@ const filteredMembers = computed(() => {
 function getActiveCount(id) { return borrowStore.getActiveRecords(id).length }
 function getTotalCount(id) { return borrowStore.getMemberRecords(id).length }
 
-function handleRegister() {
+async function handleRegister() {
   regMessage.value = ''
   if (auth.allMembers.find(m => m.email === regForm.email)) {
     regMessage.value = 'A member with this email already exists!'
     regSuccess.value = false
     return
   }
-  const member = auth.registerMember(regForm)
-  regMessage.value = `Member registered! Code: ${member.memberCode}`
-  regSuccess.value = true
-  setTimeout(() => {
-    showRegisterModal.value = false
-    regMessage.value = ''
-    Object.assign(regForm, { name: '', email: '', contact: '', password: 'member123' })
-  }, 800)
+  const res = await auth.registerMember(regForm)
+  if (res.success) {
+    regMessage.value = `Member registered! Code: ${res.member.memberCode}`
+    regSuccess.value = true
+    setTimeout(() => {
+      showRegisterModal.value = false
+      regMessage.value = ''
+      Object.assign(regForm, { name: '', email: '', contact: '', password: 'Member@123' })
+    }, 800)
+  } else {
+    regMessage.value = res.message || 'Registration failed'
+    regSuccess.value = false
+  }
 }
 </script>
 

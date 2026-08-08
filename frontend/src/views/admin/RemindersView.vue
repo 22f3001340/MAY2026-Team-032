@@ -56,11 +56,11 @@
                 </div>
               </td>
               <td>
-                <span class="due-date" :class="{ 'text-danger': isOverdue(record) }">{{ record.dueDate }}</span>
+                <span class="due-date" :class="{ 'text-danger': isOverdue(record) }">{{ formatDate(record.dueDate) }}</span>
               </td>
               <td>
                 <span v-if="isOverdue(record)" class="badge badge-danger">
-                  Overdue by {{ borrowStore.calculateOverdueDays(record.dueDate) }}d
+                  Overdue by {{ calculateDelay(record) }}d
                 </span>
                 <span v-else-if="isDueSoon(record)" class="badge badge-warning">Due Soon</span>
                 <span v-else class="badge badge-info">Active</span>
@@ -100,7 +100,7 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, onMounted } from 'vue'
+import { ref, computed, reactive, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import { useBookStore } from '../../stores/books'
 import { useBorrowStore } from '../../stores/borrows'
@@ -121,6 +121,7 @@ const toast = ref('')
 const search = ref('')
 const statusFilter = ref('all')
 const cooldowns = reactive({})
+const intervals = []
 
 const allActiveRecords = computed(() => borrowStore.getAllActiveRecords())
 
@@ -147,8 +148,26 @@ const filteredRecords = computed(() => {
   return records
 })
 
-onMounted(() => {
+onMounted(async () => {
   borrowStore.getAllActiveRecords()
+  
+  // Restore active cooldowns across page refreshes
+  const now = new Date()
+  allActiveRecords.value.forEach(record => {
+    const lastSentStr = getLastReminder(record)
+    if (lastSentStr) {
+      const diffSecs = Math.floor((now - new Date(lastSentStr)) / 1000)
+      if (diffSecs < 60) {
+        cooldowns[record.id] = 60 - diffSecs
+        startCooldownInterval(record.id)
+      }
+    }
+  })
+})
+
+onUnmounted(() => {
+  // Clear all timers to prevent leaks
+  intervals.forEach(id => clearInterval(id))
 })
 
 function getLastReminder(record) { return notifStore.getLastReminderTime(record.memberId, record.bookId) }
@@ -167,6 +186,18 @@ function formatReminderTime(isoString) {
   return date.toLocaleDateString()
 }
 
+function startCooldownInterval(recordId) {
+  const interval = setInterval(() => {
+    cooldowns[recordId]--
+    if (cooldowns[recordId] <= 0) {
+      delete cooldowns[recordId]
+      clearInterval(interval)
+      intervals.splice(intervals.indexOf(interval), 1)
+    }
+  }, 1000)
+  intervals.push(interval)
+}
+
 function sendReminder(record) {
   const memberName = getMemberName(record.memberId)
   const bookTitle = getBookTitle(record.bookId)
@@ -175,13 +206,7 @@ function sendReminder(record) {
   setTimeout(() => { toast.value = '' }, 3000)
 
   cooldowns[record.id] = 60
-  const interval = setInterval(() => {
-    cooldowns[record.id]--
-    if (cooldowns[record.id] <= 0) {
-      delete cooldowns[record.id]
-      clearInterval(interval)
-    }
-  }, 1000)
+  startCooldownInterval(record.id)
 }
 </script>
 

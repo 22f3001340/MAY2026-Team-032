@@ -23,7 +23,7 @@
               <h4>{{ getBook(record.bookId)?.title }}</h4>
               <p class="renew-meta">{{ getBook(record.bookId)?.uniqueCode }} · {{ getBook(record.bookId)?.section }}</p>
               <p class="renew-dates">
-                Due: {{ record.dueDate }} · Renewals: {{ record.renewals }} / {{ borrowStore.MAX_RENEWALS }}
+                Due: {{ formatDate(record.dueDate) }} · Renewals: {{ record.renewals }} / {{ borrowStore.MAX_RENEWALS }}
               </p>
               <p class="renew-ext">Extension: +{{ borrowStore.RENEWAL_DAYS }} days</p>
             </div>
@@ -53,8 +53,8 @@
             <tbody>
               <tr v-for="r in recentRequests" :key="r.id">
                 <td class="font-medium">{{ getBookTitle(r.bookId) }}</td>
-                <td>{{ r.requestDate }}</td>
-                <td>{{ r.requestedDueDate }}</td>
+                <td>{{ formatDate(r.requestDate) }}</td>
+                <td>{{ formatDate(r.requestedDueDate) }}</td>
                 <td>
                   <span class="badge" :class="statusClass(r.status)">{{ r.status }}</span>
                 </td>
@@ -87,6 +87,12 @@ const recentRequests = computed(() => [...borrowStore.getMemberRenewalRequests(u
 function hasPendingRequest(loanId) { return borrowStore.renewalRequests.some(r => r.loanId === loanId && r.status === 'pending') }
 function statusClass(status) { return { approved: 'badge-success', rejected: 'badge-danger', pending: 'badge-warning' }[status] || 'badge-info' }
 function handleRenew(loanId) { borrowStore.requestRenewal(loanId, userId.value) }
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—'
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+}
 </script>
 
 <style scoped>

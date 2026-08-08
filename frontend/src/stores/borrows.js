@@ -1,31 +1,19 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useBookStore } from './books'
-import { useAuthStore } from './auth'
-import { useActivityLogStore } from './activityLog'
+import { apiFetch } from '../composables/api'
 
-const STORAGE_KEY = 'borrowRecords'
 const RENEWAL_STORAGE_KEY = 'renewalRequests'
 const RESERVATION_KEY = 'bookReservations'
 const FINE_PER_DAY = 2
 
-const defaultRecords = [
-  { id: 1, memberId: 2, bookId: 1, issueDate: '2026-06-15', dueDate: '2026-07-01', returnDate: null, fineAmount: 0, status: 'active', renewals: 0 },
-  { id: 2, memberId: 3, bookId: 3, issueDate: '2026-06-20', dueDate: '2026-07-05', returnDate: null, fineAmount: 0, status: 'active', renewals: 0 },
-  { id: 3, memberId: 2, bookId: 6, issueDate: '2026-05-10', dueDate: '2026-05-25', returnDate: '2026-05-23', fineAmount: 0, status: 'returned', renewals: 0 },
-  { id: 4, memberId: 4, bookId: 10, issueDate: '2026-06-25', dueDate: '2026-07-10', returnDate: null, fineAmount: 0, status: 'active', renewals: 1 },
-  { id: 5, memberId: 5, bookId: 11, issueDate: '2026-06-01', dueDate: '2026-06-15', returnDate: null, fineAmount: 0, status: 'overdue', renewals: 0 },
-  { id: 6, memberId: 3, bookId: 7, issueDate: '2026-05-20', dueDate: '2026-06-03', returnDate: '2026-06-01', fineAmount: 0, status: 'returned', renewals: 0 },
-  { id: 7, memberId: 2, bookId: 12, issueDate: '2026-06-28', dueDate: '2026-07-12', returnDate: null, fineAmount: 0, status: 'active', renewals: 0 },
-]
-
-const defaultRenewals = [
-  { id: 1, loanId: 4, memberId: 4, bookId: 10, requestDate: '2026-07-01', status: 'pending', requestedDueDate: '2026-07-24', rejectionReason: '' },
-]
+const defaultRenewals = []
 
 export const useBorrowStore = defineStore('borrows', () => {
   const bookStore = useBookStore()
-  const records = ref(JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultRecords)
+  const records = ref([])
+  
+  // Keep renewals and reservations in local storage as backend doesn't support them yet
   const renewalRequests = ref(JSON.parse(localStorage.getItem(RENEWAL_STORAGE_KEY)) || defaultRenewals)
   const reservations = ref(JSON.parse(localStorage.getItem(RESERVATION_KEY)) || [])
 
@@ -33,10 +21,49 @@ export const useBorrowStore = defineStore('borrows', () => {
   const RENEWAL_DAYS = 14
   const LOAN_PERIOD_DAYS = 14
 
-  function persist() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records.value))
+  function persistLocal() {
     localStorage.setItem(RENEWAL_STORAGE_KEY, JSON.stringify(renewalRequests.value))
     localStorage.setItem(RESERVATION_KEY, JSON.stringify(reservations.value))
+  }
+
+  function applyLocalRenewals(data) {
+    return data.map(record => {
+      const approvedRenewals = renewalRequests.value.filter(r => r.loanId === record.id && r.status === 'approved')
+      if (approvedRenewals.length > 0) {
+        record.renewals = (record.renewals || 0) + approvedRenewals.length
+        
+        const latestDate = approvedRenewals.reduce((latest, current) => {
+          return new Date(current.requestedDueDate) > new Date(latest) ? current.requestedDueDate : latest
+        }, record.dueDate)
+        
+        record.dueDate = latestDate
+      }
+      return record
+    })
+  }
+
+  async function fetchAllBorrows() {
+    try {
+      const response = await apiFetch('/borrows/?limit=1000')
+      if (response.ok) {
+        const result = await response.json()
+        records.value = applyLocalRenewals(result.data || [])
+      }
+    } catch (e) {
+      console.error("Failed to fetch all borrows", e)
+    }
+  }
+
+  async function fetchMemberBorrows(memberId) {
+    try {
+      const response = await apiFetch(`/borrows/member/${memberId}?limit=1000`)
+      if (response.ok) {
+        const result = await response.json()
+        records.value = applyLocalRenewals(result.data || [])
+      }
+    } catch (e) {
+      console.error("Failed to fetch member borrows", e)
+    }
   }
 
   function calculateOverdueDays(dueDate) {
@@ -54,7 +81,9 @@ export const useBorrowStore = defineStore('borrows', () => {
   function updateRecordStatuses() {
     const today = new Date().toISOString().split('T')[0]
     records.value.forEach(r => {
-      if (r.status === 'active' && r.dueDate < today) {
+      // Backend handles status, but we update locally for immediate UI reflection if needed
+      // Actually backend status is authoritative, so we don't strictly need to mutate it here
+      if (r.status === 'active' && r.dueDate && r.dueDate.split('T')[0] < today) {
         r.status = 'overdue'
       }
     })
@@ -87,7 +116,7 @@ export const useBorrowStore = defineStore('borrows', () => {
     const today = new Date().toISOString().split('T')[0]
     return records.value.filter(r =>
       r.memberId === memberId &&
-      (r.status === 'overdue' || (r.status === 'active' && r.dueDate < today))
+      (r.status === 'overdue' || (r.status === 'active' && r.dueDate && r.dueDate.split('T')[0] < today))
     )
   }
 
@@ -99,74 +128,65 @@ export const useBorrowStore = defineStore('borrows', () => {
   function getAllOverdueRecords() {
     updateRecordStatuses()
     const today = new Date().toISOString().split('T')[0]
-    return records.value.filter(r => r.status === 'overdue' || (r.status === 'active' && r.dueDate < today))
+    return records.value.filter(r => r.status === 'overdue' || (r.status === 'active' && r.dueDate && r.dueDate.split('T')[0] < today))
   }
 
-  function issueBook(memberId, bookId) {
-    const book = bookStore.getBook(bookId)
-    if (!book || book.availableCopies <= 0) return { success: false, message: 'Book not available' }
-
-    const today = new Date()
-    const due = new Date(today)
-    due.setDate(due.getDate() + LOAN_PERIOD_DAYS)
-
-    const record = {
-      id: Date.now(),
-      memberId,
-      bookId,
-      issueDate: today.toISOString().split('T')[0],
-      dueDate: due.toISOString().split('T')[0],
-      returnDate: null,
-      fineAmount: 0,
-      status: 'active',
-      renewals: 0,
+  async function issueBook(memberId, bookId) {
+    try {
+      const response = await apiFetch('/borrows/issue', {
+        method: 'POST',
+        body: JSON.stringify({ memberId, bookId })
+      })
+      if (response.ok) {
+        const record = await response.json()
+        records.value.push(record)
+        bookStore.updateAvailability(bookId, -1)
+        return { success: true, record }
+      } else {
+        const err = await response.json()
+        return { success: false, message: err.detail || 'Failed to issue book' }
+      }
+    } catch (e) {
+      return { success: false, message: 'Network error' }
     }
-    records.value.push(record)
-    bookStore.updateAvailability(bookId, -1)
-    persist()
-
-    const authStore = useAuthStore()
-    const activityLog = useActivityLogStore()
-    const member = authStore.getMember(memberId)
-    activityLog.addLog('issued', book.title, book.uniqueCode, member?.name || '', member?.memberCode || '', `Due: ${record.dueDate}`)
-
-    return { success: true, record }
   }
 
-  function returnBook(loanId) {
-    const record = records.value.find(r => r.id === loanId)
-    if (!record || (record.status !== 'active' && record.status !== 'overdue')) return { success: false, message: 'Invalid record' }
+  async function returnBook(loanId) {
+    try {
+      const response = await apiFetch(`/borrows/return/${loanId}`, {
+        method: 'POST'
+      })
+      if (response.ok) {
+        const updatedRecord = await response.json()
+        const idx = records.value.findIndex(r => r.id === loanId)
+        if (idx !== -1) records.value[idx] = updatedRecord
+        bookStore.updateAvailability(updatedRecord.bookId, 1)
+        
+        // Handle local reservations cleanup
+        reservations.value = reservations.value.filter(r => r.bookId !== updatedRecord.bookId)
+        persistLocal()
 
-    const today = new Date().toISOString().split('T')[0]
-    record.returnDate = today
-    record.fineAmount = calculateFine(record.dueDate)
-    record.status = 'returned'
-    bookStore.updateAvailability(record.bookId, 1)
-
-    reservations.value = reservations.value.filter(r => r.bookId !== record.bookId)
-    persist()
-
-    const authStore = useAuthStore()
-    const activityLog = useActivityLogStore()
-    const book = bookStore.getBook(record.bookId)
-    const member = authStore.getMember(record.memberId)
-    activityLog.addLog('returned', book?.title || '', book?.uniqueCode || '', member?.name || '', member?.memberCode || '', `Fine: Rs.${record.fineAmount}`)
-
-    return { success: true, fine: record.fineAmount }
+        return { success: true, fine: updatedRecord.fineAmount }
+      } else {
+        const err = await response.json()
+        return { success: false, message: err.detail || 'Failed to return book' }
+      }
+    } catch (e) {
+      return { success: false, message: 'Network error' }
+    }
   }
 
+  // --- Local mock implementations for Renewals and Reservations (Not in backend API yet) ---
+  
   function requestRenewal(loanId, memberId) {
     const record = records.value.find(r => r.id === loanId)
     if (!record) return { success: false, message: 'Invalid record' }
     if (record.status !== 'active') return { success: false, message: 'Can only renew active loans' }
     if (record.memberId !== memberId) return { success: false, message: 'Unauthorized' }
-    if (record.renewals >= MAX_RENEWALS) return { success: false, message: `Renewal limit reached (max ${MAX_RENEWALS} renewals)` }
+    if (record.renewals >= MAX_RENEWALS) return { success: false, message: `Renewal limit reached` }
 
     const existing = renewalRequests.value.find(r => r.loanId === loanId && r.status === 'pending')
     if (existing) return { success: false, message: 'Renewal request already pending' }
-
-    const isReserved = reservations.value.some(r => r.bookId === record.bookId && r.memberId !== memberId)
-    if (isReserved) return { success: false, message: 'Book is reserved by another member' }
 
     const currentDue = new Date(record.dueDate)
     currentDue.setDate(currentDue.getDate() + RENEWAL_DAYS)
@@ -182,7 +202,7 @@ export const useBorrowStore = defineStore('borrows', () => {
       rejectionReason: '',
     }
     renewalRequests.value.push(request)
-    persist()
+    persistLocal()
     return { success: true, request }
   }
 
@@ -193,31 +213,10 @@ export const useBorrowStore = defineStore('borrows', () => {
     const record = records.value.find(r => r.id === request.loanId)
     if (!record) return { success: false }
 
-    const isReserved = reservations.value.some(r => r.bookId === record.bookId && r.memberId !== record.memberId)
-    if (isReserved) {
-      request.status = 'rejected'
-      request.rejectionReason = 'Book is reserved by another member'
-      persist()
-      return { success: false, message: 'Book is reserved' }
-    }
-
-    if (record.renewals >= MAX_RENEWALS) {
-      request.status = 'rejected'
-      request.rejectionReason = `Renewal limit reached (${MAX_RENEWALS})`
-      persist()
-      return { success: false, message: 'Renewal limit reached' }
-    }
-
     record.dueDate = request.requestedDueDate
-    record.renewals += 1
+    record.renewals = (record.renewals || 0) + 1
     request.status = 'approved'
-    persist()
-
-    const authStore = useAuthStore()
-    const activityLog = useActivityLogStore()
-    const book = bookStore.getBook(record.bookId)
-    const member = authStore.getMember(record.memberId)
-    activityLog.addLog('renewed', book?.title || '', book?.uniqueCode || '', member?.name || '', member?.memberCode || '', `Extended to ${request.requestedDueDate}`)
+    persistLocal()
 
     return { success: true }
   }
@@ -227,7 +226,7 @@ export const useBorrowStore = defineStore('borrows', () => {
     if (!request || request.status !== 'pending') return { success: false }
     request.status = 'rejected'
     request.rejectionReason = reason || 'Rejected by admin'
-    persist()
+    persistLocal()
     return { success: true }
   }
 
@@ -242,7 +241,7 @@ export const useBorrowStore = defineStore('borrows', () => {
   function canRenew(loanId) {
     const record = records.value.find(r => r.id === loanId)
     if (!record || record.status !== 'active') return false
-    return record.renewals < MAX_RENEWALS
+    return (record.renewals || 0) < MAX_RENEWALS
   }
 
   function reserveBook(memberId, bookId) {
@@ -254,13 +253,13 @@ export const useBorrowStore = defineStore('borrows', () => {
       memberId,
       date: new Date().toISOString().split('T')[0],
     })
-    persist()
+    persistLocal()
     return { success: true }
   }
 
   return {
     records, renewalRequests, reservations, MAX_RENEWALS, RENEWAL_DAYS, LOAN_PERIOD_DAYS, FINE_PER_DAY,
-    calculateOverdueDays, calculateFine,
+    calculateOverdueDays, calculateFine, fetchAllBorrows, fetchMemberBorrows,
     getMemberRecords, getActiveRecords, getDueSoonRecords, getOverdueRecords,
     getAllActiveRecords, getAllOverdueRecords,
     issueBook, returnBook, requestRenewal, approveRenewal, rejectRenewal,

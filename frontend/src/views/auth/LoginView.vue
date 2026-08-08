@@ -23,20 +23,6 @@
       <div class="auth-footer">
         <p>Don't have an account? <router-link to="/register" class="auth-link">Register</router-link></p>
       </div>
-      <div class="auth-demo">
-        <p class="auth-demo-title">Demo Credentials</p>
-        <div class="auth-demo-accounts">
-          <button class="auth-demo-btn" @click="fillDemo('admin@library.com', 'admin123')">
-            <span class="demo-role">Admin</span> admin@library.com / admin123
-          </button>
-          <button class="auth-demo-btn" @click="fillDemo('rahul@email.com', 'user123')">
-            <span class="demo-role">Member</span> rahul@email.com / user123
-          </button>
-          <button class="auth-demo-btn" @click="fillDemo('priya@email.com', 'user123')">
-            <span class="demo-role">Member</span> priya@email.com / user123
-          </button>
-        </div>
-      </div>
     </div>
   </div>
 </template>
@@ -54,17 +40,18 @@ const password = ref('')
 const error = ref('')
 const loading = ref(false)
 
-function fillDemo(e, p) { email.value = e; password.value = p }
-
-function handleLogin() {
+async function handleLogin() {
   loading.value = true; error.value = ''
-  setTimeout(() => {
-    const result = auth.login(email.value, password.value)
+  try {
+    const result = await auth.login(email.value, password.value)
     if (result.success) {
       router.push(result.user.role === 'admin' ? '/admin' : '/user')
-    } else { error.value = result.message }
+    } else { error.value = result.message || 'Login failed' }
+  } catch (e) {
+    error.value = 'An error occurred during login'
+  } finally {
     loading.value = false
-  }, 300)
+  }
 }
 </script>
 
@@ -87,17 +74,4 @@ function handleLogin() {
 .auth-footer { text-align: center; margin-top: 20px; color: var(--text-secondary); font-size: 0.9rem; }
 .auth-link { color: var(--primary); font-weight: 600; }
 .auth-link:hover { text-decoration: underline; }
-.auth-demo { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-light); }
-.auth-demo-title {
-  font-size: 0.75rem; color: var(--text-light); text-align: center;
-  margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em;
-}
-.auth-demo-accounts { display: flex; flex-direction: column; gap: 6px; }
-.auth-demo-btn {
-  width: 100%; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border);
-  border-radius: var(--radius); font-size: 0.78rem; color: var(--text-secondary);
-  text-align: left; transition: all var(--transition);
-}
-.auth-demo-btn:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
-.demo-role { font-weight: 700; color: var(--text); margin-right: 6px; }
 </style>

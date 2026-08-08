@@ -29,7 +29,7 @@
               <div class="list-thumb" :style="{ background: getBook(record.bookId)?.coverColor }">{{ getBook(record.bookId)?.title?.[0] }}</div>
               <div>
                 <span class="list-item-title">{{ getBook(record.bookId)?.title }}</span>
-                <span class="list-item-sub">Due: {{ record.dueDate }} · {{ getBook(record.bookId)?.section }}</span>
+                <span class="list-item-sub">Due: {{ formatDate(record.dueDate) }} · {{ getBook(record.bookId)?.section }}</span>
               </div>
             </div>
             <span :class="isOverdue(record) ? 'badge badge-danger' : isDueSoon(record) ? 'badge badge-warning' : 'badge badge-info'">
@@ -48,7 +48,7 @@
             <div v-for="record in dueSoonRecords" :key="record.id" class="list-item">
               <div>
                 <span class="list-item-title">{{ getBook(record.bookId)?.title }}</span>
-                <span class="list-item-sub">Due: {{ record.dueDate }}</span>
+                <span class="list-item-sub">Due: {{ formatDate(record.dueDate) }}</span>
               </div>
               <router-link to="/user/renew" class="btn btn-warning btn-sm">Renew</router-link>
             </div>
@@ -98,6 +98,16 @@ const { isOverdue, isDueSoon } = useLoanHelpers()
 const { getBook } = useLookupHelpers()
 
 const userId = computed(() => auth.currentUser?.id)
+function getUpcomingBorrows() {
+  const active = borrowStore.getActiveRecords(userId.value)
+  return active.sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate)).slice(0, 3)
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—'
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+}
 const activeRecords = computed(() => borrowStore.getActiveRecords(userId.value))
 const dueSoonRecords = computed(() => borrowStore.getDueSoonRecords(userId.value))
 const overdueRecords = computed(() => borrowStore.getOverdueRecords(userId.value))
@@ -105,7 +115,12 @@ const totalBorrowed = computed(() => borrowStore.getMemberRecords(userId.value).
 const memberFines = computed(() => borrowStore.getMemberRecords(userId.value).reduce((sum, r) => sum + (r.fineAmount || 0), 0))
 const unreadCount = computed(() => notifStore.getUnreadCount(userId.value))
 
-onMounted(() => { notifStore.runDueSoonCheck() })
+onMounted(async () => {
+  notifStore.runDueSoonCheck()
+  if (userId.value) {
+    await borrowStore.fetchMemberBorrows(userId.value)
+  }
+})
 </script>
 
 <style scoped>

@@ -23,7 +23,8 @@
         </div>
         <div class="form-group">
           <label class="form-label">Password</label>
-          <PasswordInput v-model="form.password" placeholder="Create a password" :required="true" :minlength="6" />
+          <PasswordInput v-model="form.password" placeholder="Create a password" :required="true" :minlength="8" />
+          <small style="color: var(--text-secondary); font-size: 0.75rem;">Must be 8+ chars & include a special char (!@#$%).</small>
         </div>
         <div class="form-group">
           <label class="form-label">Confirm Password</label>
@@ -50,14 +51,18 @@ const form = reactive({ name: '', email: '', contact: '', password: '', confirmP
 const error = ref('')
 const success = ref('')
 
-function handleRegister() {
+async function handleRegister() {
   error.value = ''; success.value = ''
   if (form.password !== form.confirmPassword) { error.value = 'Passwords do not match'; return }
-  const result = auth.register(form)
-  if (result.success) {
-    success.value = 'Account created! Redirecting to login...'
-    setTimeout(() => router.push('/login'), 1500)
-  } else { error.value = result.message }
+  try {
+    const result = await auth.register(form)
+    if (result.success) {
+      success.value = 'Account created! Redirecting to login...'
+      setTimeout(() => router.push('/login'), 1500)
+    } else { error.value = result.message || 'Registration failed' }
+  } catch (e) {
+    error.value = 'An error occurred during registration'
+  }
 }
 </script>
 

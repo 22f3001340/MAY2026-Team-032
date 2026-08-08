@@ -43,10 +43,6 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Available Copies *</label>
-          <input v-model.number="form.availableCopies" type="number" min="0" :max="form.totalCopies" class="form-input" required />
-        </div>
-        <div class="form-group">
           <label class="form-label">Description</label>
           <textarea v-model="form.description" class="form-textarea"></textarea>
         </div>

@@ -73,6 +73,16 @@
         @confirm="deleteBook" @cancel="showDeleteModal = false"
       />
     </Modal>
+
+    <!-- Warning Modal -->
+    <Modal v-if="showWarningModal" title="Action Denied" @close="showWarningModal = false">
+      <div class="alert alert-danger" style="margin-bottom: 16px;">
+        {{ warningMessage }}
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" @click="showWarningModal = false">Close</button>
+      </div>
+    </Modal>
   </div>
 </template>
 
@@ -83,9 +93,11 @@ import Modal from '../../components/common/Modal.vue'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import BookTable from '../../components/common/BookTable.vue'
 import { useBookStore } from '../../stores/books'
+import { useBorrowStore } from '../../stores/borrows'
 
 const router = useRouter()
 const bookStore = useBookStore()
+const borrowStore = useBorrowStore()
 const search = ref('')
 const sectionFilter = ref('')
 const statusFilter = ref('')
@@ -94,6 +106,8 @@ const bookToDelete = ref(null)
 const showAddModal = ref(false)
 const addMessage = ref('')
 const addSuccess = ref(false)
+const showWarningModal = ref(false)
+const warningMessage = ref('')
 
 const colors = ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ef4444', '#06b6d4', '#84cc16', '#ec4899', '#7c3aed', '#ea580c']
 
@@ -140,7 +154,16 @@ function handleAddBook() {
   }, 600)
 }
 
-function confirmDelete(book) { bookToDelete.value = book; showDeleteModal.value = true }
+function confirmDelete(book) {
+  const activeLoans = borrowStore.getAllActiveRecords().filter(r => r.bookId === book.id)
+  if (activeLoans.length > 0) {
+    warningMessage.value = `Cannot delete '${book.title}'. There are currently ${activeLoans.length} active loan(s) for this book.`
+    showWarningModal.value = true
+    return
+  }
+  bookToDelete.value = book
+  showDeleteModal.value = true
+}
 function deleteBook() { bookStore.deleteBook(bookToDelete.value.id); showDeleteModal.value = false }
 </script>
 

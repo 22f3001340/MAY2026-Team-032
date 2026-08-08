@@ -80,7 +80,7 @@
               <div class="loan-info">
                 <span class="list-item-title">{{ getBookTitle(record.bookId) }}</span>
                 <span class="list-item-sub">
-                  {{ getMemberName(record.memberId) }} · Due: {{ record.dueDate }}
+                  {{ getMemberName(record.memberId) }} · Due: {{ formatDate(record.dueDate) }}
                   <span v-if="isOverdue(record)"> · {{ borrowStore.calculateOverdueDays(record.dueDate) }}d overdue</span>
                 </span>
               </div>
@@ -118,7 +118,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import StatsCard from '../../components/common/StatsCard.vue'
 import { useAuthStore } from '../../stores/auth'
 import { useBookStore } from '../../stores/books'
@@ -132,10 +132,20 @@ const borrowStore = useBorrowStore()
 const { isOverdue, isDueSoon } = useLoanHelpers()
 const { getBookTitle, getMemberName } = useLookupHelpers()
 
+onMounted(async () => {
+  await borrowStore.fetchAllBorrows()
+})
+
 const pendingRenewals = computed(() => borrowStore.getPendingRenewals())
 const overdueRecords = computed(() => borrowStore.getAllOverdueRecords())
 const allActiveRecords = computed(() => borrowStore.getAllActiveRecords())
 const totalFines = computed(() => borrowStore.records.reduce((sum, r) => sum + (r.fineAmount || 0), 0))
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—'
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+}
 </script>
 
 <style scoped>
