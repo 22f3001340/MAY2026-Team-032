@@ -5,7 +5,11 @@
       <span v-if="pendingRenewals.length" class="badge badge-warning">{{ pendingRenewals.length }} pending</span>
     </div>
 
-    <div v-if="pendingRenewals.length === 0" class="card">
+    <div v-if="isLoading" class="card">
+      <div class="empty-state"><div class="empty-state-icon">⏳</div><p class="empty-state-text">Loading renewal requests...</p></div>
+    </div>
+
+    <div v-else-if="pendingRenewals.length === 0" class="card">
       <div class="empty-state">
         <div class="empty-state-icon">🔄</div>
         <p class="empty-state-text">No pending renewal requests</p>
@@ -19,23 +23,33 @@
             {{ getBook(request.bookId)?.title?.[0] }}
           </div>
           <div class="renewal-details">
-            <h4>{{ getBook(request.bookId)?.title }}</h4>
+            <h4>{{ getBook(request.bookId)?.title || `Book #${request.bookId}` }}</h4>
             <p class="renewal-meta">{{ getBook(request.bookId)?.uniqueCode }} · {{ getBook(request.bookId)?.section }}</p>
             <p class="renewal-member">Requested by: <strong>{{ getMemberName(request.memberId) }}</strong> ({{ getMemberCode(request.memberId) }})</p>
             <div class="renewal-dates">
-              <span>Current due: <strong>{{ getRecord(request.loanId)?.dueDate }}</strong></span>
+              <span>Current due: <strong>{{ formatDate(getRecord(request.loanId)?.dueDate) }}</strong></span>
               <span class="arrow">→</span>
-              <span>New due: <strong>{{ request.requestedDueDate }}</strong></span>
+              <span>New due: <strong>{{ formatDate(request.requestedDueDate) }}</strong></span>
             </div>
             <div class="renewal-stats">
-              <span>Renewals used: {{ getRecord(request.loanId)?.renewals }} / {{ borrowStore.MAX_RENEWALS }}</span>
-              <span>Request date: {{ request.requestDate }}</span>
+              <span>Renewals used: {{ getRecord(request.loanId)?.renewals || 0 }} / {{ borrowStore.MAX_RENEWALS }}</span>
+              <span>Request date: {{ formatDate(request.requestDate) }}</span>
             </div>
           </div>
         </div>
         <div class="renewal-actions">
-          <button class="btn btn-success btn-sm" @click="handleApprove(request.id)">✓ Approve</button>
-          <button class="btn btn-danger btn-sm" @click="openRejectModal(request)">✕ Reject</button>
+          <!-- Item #11: Custom due date on approve -->
+          <div class="custom-date-row">
+            <label class="custom-date-label">Custom due date (optional):</label>
+            <input type="date" class="form-input custom-date-input" v-model="customDates[request.id]" :min="todayStr" />
+          </div>
+          <div class="action-btns">
+            <button class="btn btn-success btn-sm" :disabled="approvingId === request.id" @click="handleApprove(request.id)">
+              {{ approvingId === request.id ? '...' : '✓ Approve' }}
+            </button>
+            <button class="btn btn-danger btn-sm" @click="openRejectModal(request)">✕ Reject</button>
+          </div>
+          <span v-if="actionError[request.id]" class="action-error">{{ actionError[request.id] }}</span>
         </div>
       </div>
     </div>
@@ -52,8 +66,8 @@
               <tr v-for="r in processedRequests" :key="r.id">
                 <td class="font-medium">{{ getBookTitle(r.bookId) }}</td>
                 <td>{{ getMemberName(r.memberId) }}</td>
-                <td>{{ r.requestDate }}</td>
-                <td>{{ r.requestedDueDate }}</td>
+                <td>{{ formatDate(r.requestDate) }}</td>
+                <td>{{ formatDate(r.requestedDueDate) }}</td>
                 <td>
                   <span class="badge" :class="r.status === 'approved' ? 'badge-success' : 'badge-danger'">{{ r.status }}</span>
                 </td>
@@ -80,7 +94,9 @@
         </div>
         <div class="reject-actions">
           <button class="btn btn-outline" @click="showRejectModal = false">Cancel</button>
-          <button class="btn btn-danger" @click="confirmReject">Reject</button>
+          <button class="btn btn-danger" :disabled="rejectingId !== null" @click="confirmReject">
+            {{ rejectingId !== null ? 'Rejecting...' : 'Reject' }}
+          </button>
         </div>
       </div>
     </Modal>
@@ -88,29 +104,61 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, reactive } from 'vue'
 import Modal from '../../components/common/Modal.vue'
-import { useAuthStore } from '../../stores/auth'
-import { useBookStore } from '../../stores/books'
 import { useBorrowStore } from '../../stores/borrows'
 import { useLookupHelpers } from '../../composables/useLookupHelpers'
 
-const auth = useAuthStore()
-const bookStore = useBookStore()
 const borrowStore = useBorrowStore()
 const { getBook, getBookTitle, getMemberName, getMemberCode, getRecord } = useLookupHelpers()
 
 const showRejectModal = ref(false)
 const rejectRequest = ref(null)
 const rejectReason = ref('')
+const isLoading = ref(false)
+const approvingId = ref(null)
+const rejectingId = ref(null)
+const customDates = reactive({})
+const actionError = reactive({})
+
+const todayStr = new Date().toISOString().split('T')[0]
 
 const pendingRenewals = computed(() => borrowStore.getPendingRenewals())
 const processedRequests = computed(() => borrowStore.renewalRequests.filter(r => r.status !== 'pending'))
 
-function handleApprove(requestId) { borrowStore.approveRenewal(requestId) }
-function openRejectModal(request) { rejectRequest.value = request; rejectReason.value = ''; showRejectModal.value = true }
-function confirmReject() {
-  if (rejectReason.value) { borrowStore.rejectRenewal(rejectRequest.value.id, rejectReason.value); showRejectModal.value = false }
+onMounted(async () => {
+  isLoading.value = true
+  await borrowStore.fetchRenewalRequests()
+  isLoading.value = false
+})
+
+async function handleApprove(requestId) {
+  approvingId.value = requestId
+  actionError[requestId] = ''
+  const customDate = customDates[requestId] || null
+  const result = await borrowStore.approveRenewal(requestId, customDate)
+  if (!result.success) actionError[requestId] = result.message
+  approvingId.value = null
+}
+
+function openRejectModal(request) {
+  rejectRequest.value = request
+  rejectReason.value = ''
+  showRejectModal.value = true
+}
+
+async function confirmReject() {
+  if (!rejectReason.value) return
+  rejectingId.value = rejectRequest.value.id
+  await borrowStore.rejectRenewal(rejectRequest.value.id, rejectReason.value)
+  rejectingId.value = null
+  showRejectModal.value = false
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—'
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 </script>
 
@@ -132,7 +180,12 @@ function confirmReject() {
 .renewal-dates { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; margin-top: 6px; }
 .arrow { color: var(--text-light); }
 .renewal-stats { display: flex; gap: 16px; font-size: 0.75rem; color: var(--text-light); margin-top: 4px; }
-.renewal-actions { display: flex; gap: 8px; }
+.renewal-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.custom-date-row { display: flex; flex-direction: column; gap: 4px; }
+.custom-date-label { font-size: 0.72rem; color: var(--text-light); }
+.custom-date-input { font-size: 0.8rem; padding: 5px 8px; width: 160px; }
+.action-btns { display: flex; gap: 8px; }
+.action-error { font-size: 0.72rem; color: var(--danger); }
 .reject-form { padding: 8px 0; }
 .reject-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .font-medium { font-weight: 500; }

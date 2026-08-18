@@ -178,5 +178,6 @@ function formatDate(dateStr) {
 }
 .quick-action:hover { background: var(--primary-light); color: var(--primary); }
 .quick-action-icon { font-size: 1.3rem; }
+
 @media (max-width: 1024px) { .dashboard-grid { grid-template-columns: 1fr; } }
 </style>

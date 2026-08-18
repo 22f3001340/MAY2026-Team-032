@@ -15,24 +15,8 @@ export function useLoanHelpers() {
     return daysUntilDue <= 3 && daysUntilDue >= 0
   }
 
-  // Get CSS badge class based on loan status
-  function getLoanStatusBadgeClass(record) {
-    if (isOverdue(record)) return 'badge-danger'
-    if (isDueSoon(record)) return 'badge-warning'
-    return 'badge-info'
-  }
-
-  // Get display label for loan status
-  function getLoanStatusLabel(record) {
-    if (isOverdue(record)) return 'Overdue'
-    if (isDueSoon(record)) return 'Due Soon'
-    return 'Active'
-  }
-
   return {
     isOverdue,
     isDueSoon,
-    getLoanStatusBadgeClass,
-    getLoanStatusLabel,
   }
 }

@@ -15,6 +15,9 @@
         <span class="sidebar-link-icon">{{ link.icon }}</span>
         <span class="sidebar-link-label">{{ link.label }}</span>
       </router-link>
+      <div class="sidebar-footer">
+        <slot name="footer" />
+      </div>
     </nav>
   </aside>
 </template>
@@ -71,6 +74,11 @@ function isActive(link) {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 .sidebar-link {
   display: flex;

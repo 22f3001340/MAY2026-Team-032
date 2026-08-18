@@ -73,6 +73,32 @@
               <span class="quick-action-icon">🔔</span>
               <span>Alerts {{ unreadCount > 0 ? `(${unreadCount})` : '' }}</span>
             </router-link>
+            <router-link to="/user/chat" class="quick-action">
+              <span class="quick-action-icon">🤖</span><span>AI Chat</span>
+            </router-link>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Item #6: Book Recommendations -->
+    <div v-if="bookStore.recommendations.length > 0" class="card recommendations-card" style="margin-top: 20px;">
+      <div class="card-header">
+        <h3 class="card-title">✨ Recommended for You</h3>
+        <span class="badge badge-primary">AI Picks</span>
+      </div>
+      <div class="recommendations-grid">
+        <div v-for="book in bookStore.recommendations" :key="book.id" class="rec-book-card">
+          <div class="rec-book-cover" :style="{ background: book.coverColor || '#4f46e5' }">
+            {{ book.title?.[0] }}
+          </div>
+          <div class="rec-book-info">
+            <span class="rec-book-title">{{ book.title }}</span>
+            <span class="rec-book-author">{{ book.author }}</span>
+            <span class="rec-book-section">{{ book.section }}</span>
+            <span :class="book.availableCopies > 0 ? 'badge badge-success' : 'badge badge-danger'" style="font-size:0.65rem; margin-top: 4px;">
+              {{ book.availableCopies > 0 ? `${book.availableCopies} available` : 'Unavailable' }}
+            </span>
           </div>
         </div>
       </div>
@@ -81,7 +107,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, watchEffect } from 'vue'
 import StatsCard from '../../components/common/StatsCard.vue'
 import { useAuthStore } from '../../stores/auth'
 import { useBookStore } from '../../stores/books'
@@ -98,10 +124,6 @@ const { isOverdue, isDueSoon } = useLoanHelpers()
 const { getBook } = useLookupHelpers()
 
 const userId = computed(() => auth.currentUser?.id)
-function getUpcomingBorrows() {
-  const active = borrowStore.getActiveRecords(userId.value)
-  return active.sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate)).slice(0, 3)
-}
 
 function formatDate(dateStr) {
   if (!dateStr) return '—'
@@ -115,10 +137,10 @@ const totalBorrowed = computed(() => borrowStore.getMemberRecords(userId.value).
 const memberFines = computed(() => borrowStore.getMemberRecords(userId.value).reduce((sum, r) => sum + (r.fineAmount || 0), 0))
 const unreadCount = computed(() => notifStore.getUnreadCount(userId.value))
 
-onMounted(async () => {
-  notifStore.runDueSoonCheck()
+watchEffect(async () => {
   if (userId.value) {
     await borrowStore.fetchMemberBorrows(userId.value)
+    await bookStore.fetchRecommendations()
   }
 })
 </script>
@@ -146,7 +168,7 @@ onMounted(async () => {
 .list-item-title { display: block; font-weight: 500; font-size: 0.88rem; }
 .list-item-sub { display: block; font-size: 0.75rem; color: var(--text-light); margin-top: 2px; }
 .due-soon-card { border-left: 4px solid var(--warning); }
-.quick-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 16px 20px; }
+.quick-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 16px 20px; }
 .quick-action {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 14px 10px; border-radius: var(--radius); background: var(--bg);
@@ -154,5 +176,28 @@ onMounted(async () => {
 }
 .quick-action:hover { background: var(--primary-light); color: var(--primary); }
 .quick-action-icon { font-size: 1.3rem; }
+
+.recommendations-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px; padding: 16px 20px;
+}
+.rec-book-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px;
+  border: 1px solid var(--border-light); border-radius: var(--radius);
+  transition: all var(--transition); cursor: default;
+}
+.rec-book-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); transform: translateY(-2px); }
+.rec-book-cover {
+  width: 100%; height: 90px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; font-size: 1.5rem;
+}
+.rec-book-info { display: flex; flex-direction: column; gap: 2px; }
+.rec-book-title { font-weight: 600; font-size: 0.82rem; line-height: 1.3; }
+.rec-book-author { font-size: 0.72rem; color: var(--text-secondary); }
+.rec-book-section { font-size: 0.68rem; color: var(--text-light); }
+
 @media (max-width: 1024px) { .dashboard-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .quick-actions { grid-template-columns: repeat(2, 1fr); } }
 </style>
+

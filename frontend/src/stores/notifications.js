@@ -1,55 +1,42 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
-import { useBorrowStore } from './borrows'
-import { useBookStore } from './books'
-import { useAuthStore } from './auth'
-import { useActivityLogStore } from './activityLog'
-
-const STORAGE_KEY = 'libraryNotifications'
+import { ref } from 'vue'
+import { apiFetch } from '../composables/api'
 
 export const useNotificationStore = defineStore('notifications', () => {
-  const notifications = ref(JSON.parse(localStorage.getItem(STORAGE_KEY)) || [])
+  const notifications = ref([])
 
-  function persist() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(notifications.value))
-  }
+  // ── Real API (Item #4) ──────────────────────────────────────────────────────
 
-  function addNotification(memberId, bookId, type, message) {
-    if (type !== 'manual_reminder') {
-      const existing = notifications.value.find(
-        n => n.memberId === memberId && n.bookId === bookId && n.type === type && !n.readStatus
-      )
-      if (existing) return
+  async function fetchMemberNotifications(memberId) {
+    try {
+      const response = await apiFetch(`/services/notifications/member/${memberId}`)
+      if (response.ok) {
+        notifications.value = await response.json()
+      }
+    } catch (e) {
+      console.error('Failed to fetch notifications', e)
     }
+  }
 
-    const notification = {
-      id: Date.now() + Math.random(),
-      memberId,
-      bookId,
-      type,
-      message,
-      sentAt: new Date().toISOString(),
-      readStatus: false,
+  async function markAsRead(notificationId) {
+    try {
+      const response = await apiFetch(`/services/notifications/${notificationId}/read`, { method: 'PUT' })
+      if (response.ok) {
+        const updated = await response.json()
+        const idx = notifications.value.findIndex(n => n.id === notificationId)
+        if (idx !== -1) notifications.value[idx] = updated
+      }
+    } catch (e) {
+      // Optimistic update fallback
+      const n = notifications.value.find(n => n.id === notificationId)
+      if (n) n.readStatus = true
     }
-    notifications.value.unshift(notification)
-    persist()
   }
 
-  function sendManualReminder(memberId, bookId, memberName, bookTitle) {
-    addNotification(memberId, bookId, 'manual_reminder', `Reminder: "${bookTitle}" needs to be returned. Please return it at the earliest.`)
-    const activityLog = useActivityLogStore()
-    const bookStore = useBookStore()
-    const book = bookStore.getBook(bookId)
-    const authStore = useAuthStore()
-    const member = authStore.getMember(memberId)
-    activityLog.addLog('reminder_sent', bookTitle, book?.uniqueCode || '', memberName, member?.memberCode || '', 'Reminder sent')
-  }
-
-  function getLastReminderTime(memberId, bookId) {
-    const reminders = notifications.value.filter(
-      n => n.memberId === memberId && n.bookId === bookId && n.type === 'manual_reminder'
-    )
-    return reminders.length > 0 ? reminders[0].sentAt : null
+  async function markAllAsRead(memberId) {
+    // Mark each unread notification one by one
+    const unread = notifications.value.filter(n => n.memberId === memberId && !n.readStatus)
+    await Promise.allSettled(unread.map(n => markAsRead(n.id)))
   }
 
   function getMemberNotifications(memberId) {
@@ -60,53 +47,50 @@ export const useNotificationStore = defineStore('notifications', () => {
     return notifications.value.filter(n => n.memberId === memberId && !n.readStatus).length
   }
 
-  function markAsRead(notificationId) {
-    const n = notifications.value.find(n => n.id === notificationId)
-    if (n) {
-      n.readStatus = true
-      persist()
+  async function sendManualReminder(memberId, bookId, memberName, bookTitle) {
+    try {
+      await apiFetch('/services/reminders/send', {
+        method: 'POST',
+        body: JSON.stringify({ memberId, bookId, memberName, bookTitle })
+      })
+      
+      // Optimistically add a local entry to track the sent time
+      notifications.value.unshift({
+        id: Date.now(),
+        memberId,
+        bookId,
+        type: 'due_soon',
+        message: `Manual reminder sent for ${bookTitle}`,
+        sentAt: new Date().toISOString(),
+        readStatus: false
+      })
+    } catch (e) {
+      console.error('Failed to send reminder', e)
     }
   }
 
-  function markAllAsRead(memberId) {
-    notifications.value.forEach(n => {
-      if (n.memberId === memberId) n.readStatus = true
+  function getLastReminderTime(memberId, bookId) {
+    const relevant = notifications.value.filter(n => 
+      n.memberId === memberId && 
+      n.bookId === bookId && 
+      (n.type === 'due_soon' || n.message?.toLowerCase().includes('reminder'))
+    )
+    if (relevant.length === 0) return null
+    
+    const latest = relevant.reduce((latest, current) => {
+      return new Date(current.sentAt) > new Date(latest.sentAt) ? current : latest
     })
-    persist()
+    return latest.sentAt
   }
 
-  function runDueSoonCheck() {
-    const borrowStore = useBorrowStore()
-    const bookStore = useBookStore()
-    const today = new Date()
-
-    borrowStore.records.forEach(record => {
-      if (record.status !== 'active' && record.status !== 'overdue') return
-
-      const dueDate = new Date(record.dueDate)
-      const diffDays = Math.floor((dueDate - today) / (1000 * 60 * 60 * 24))
-      const book = bookStore.getBook(record.bookId)
-      const bookTitle = book ? book.title : 'Unknown Book'
-
-      if (diffDays === 2) {
-        addNotification(
-          record.memberId,
-          record.bookId,
-          'due_soon',
-          `"${bookTitle}" is due in 2 days (${record.dueDate})`
-        )
-      }
-
-      if (diffDays < 0) {
-        addNotification(
-          record.memberId,
-          record.bookId,
-          'overdue',
-          `"${bookTitle}" is overdue by ${Math.abs(diffDays)} days! Fine: Rs.${Math.abs(diffDays) * 2}`
-        )
-      }
-    })
+  return {
+    notifications,
+    fetchMemberNotifications,
+    markAsRead,
+    markAllAsRead,
+    getMemberNotifications,
+    getUnreadCount,
+    sendManualReminder,
+    getLastReminderTime,
   }
-
-  return { notifications, addNotification, sendManualReminder, getLastReminderTime, getMemberNotifications, getUnreadCount, markAsRead, markAllAsRead, runDueSoonCheck }
 })

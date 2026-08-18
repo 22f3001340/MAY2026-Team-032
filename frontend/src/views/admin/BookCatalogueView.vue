@@ -65,6 +65,51 @@
       </form>
     </Modal>
 
+    <!-- Edit Book Modal -->
+    <Modal v-if="showEditModal" title="Edit Book" @close="closeEdit" :large="true">
+      <form @submit.prevent="handleUpdateBook" class="modal-form">
+        <div v-if="editMessage" class="alert" :class="editSuccess ? 'alert-success' : 'alert-danger'">{{ editMessage }}</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Title *</label>
+            <input v-model="editForm.title" class="form-input" required placeholder="Enter book title" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Author *</label>
+            <input v-model="editForm.author" class="form-input" required placeholder="Enter author name" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Unique Book Code *</label>
+            <input v-model="editForm.uniqueCode" class="form-input" required placeholder="e.g. BK013" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Section Name *</label>
+            <input v-model="editForm.section" class="form-input" required placeholder="e.g. Fiction, Science" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Shelf Number *</label>
+            <input v-model="editForm.shelfNo" class="form-input" required placeholder="e.g. A-1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Total Copies *</label>
+            <input v-model.number="editForm.totalCopies" type="number" min="1" class="form-input" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea v-model="editForm.description" class="form-textarea" placeholder="Brief description of the book"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" @click="closeEdit">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </Modal>
+
     <!-- Delete Confirmation Modal -->
     <Modal v-if="showDeleteModal" title="Delete Book" @close="showDeleteModal = false">
       <ConfirmDialog
@@ -75,12 +120,21 @@
     </Modal>
 
     <!-- Warning Modal -->
-    <Modal v-if="showWarningModal" title="Action Denied" @close="showWarningModal = false">
-      <div class="alert alert-danger" style="margin-bottom: 16px;">
-        {{ warningMessage }}
+    <Modal v-if="showWarningModal" title="Cannot Delete Book" @close="showWarningModal = false">
+      <div class="warn-body">
+        <div class="warn-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
+        </div>
+        <div class="warn-text">
+          <p class="warn-book">"{{ warnedBook?.title }}"</p>
+          <p class="warn-msg">
+            This book has <strong class="warn-count">{{ warnedLoans }}</strong> active loan{{ warnedLoans !== 1 ? 's' : '' }}.
+            Return the book first, then you can delete it.
+          </p>
+        </div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn btn-outline" @click="showWarningModal = false">Close</button>
+        <button type="button" class="btn btn-primary" @click="showWarningModal = false">Got it</button>
       </div>
     </Modal>
   </div>
@@ -88,14 +142,12 @@
 
 <script setup>
 import { ref, computed, reactive } from 'vue'
-import { useRouter } from 'vue-router'
 import Modal from '../../components/common/Modal.vue'
 import ConfirmDialog from '../../components/common/ConfirmDialog.vue'
 import BookTable from '../../components/common/BookTable.vue'
 import { useBookStore } from '../../stores/books'
 import { useBorrowStore } from '../../stores/borrows'
 
-const router = useRouter()
 const bookStore = useBookStore()
 const borrowStore = useBorrowStore()
 const search = ref('')
@@ -106,8 +158,13 @@ const bookToDelete = ref(null)
 const showAddModal = ref(false)
 const addMessage = ref('')
 const addSuccess = ref(false)
+const showEditModal = ref(false)
+const editingBookId = ref(null)
+const editMessage = ref('')
+const editSuccess = ref(false)
 const showWarningModal = ref(false)
-const warningMessage = ref('')
+const warnedBook = ref(null)
+const warnedLoans = ref(0)
 
 const colors = ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ef4444', '#06b6d4', '#84cc16', '#ec4899', '#7c3aed', '#ea580c']
 
@@ -116,8 +173,13 @@ const addForm = reactive({
   totalCopies: 1, description: '', coverColor: colors[Math.floor(Math.random() * colors.length)],
 })
 
+const editForm = reactive({
+  title: '', author: '', uniqueCode: '', section: '', shelfNo: '',
+  totalCopies: 1, description: '', coverColor: '',
+})
+
 const tableActions = computed(() => [
-  { id: 'edit', icon: '✏️', title: 'Edit', handler: (book) => router.push(`/admin/books/edit/${book.id}`) },
+  { id: 'edit', icon: '✏️', title: 'Edit', handler: (book) => openEdit(book) },
   { id: 'delete', icon: '🗑️', title: 'Delete', handler: (book) => confirmDelete(book) },
 ])
 
@@ -154,10 +216,48 @@ function handleAddBook() {
   }, 600)
 }
 
+function openEdit(book) {
+  editingBookId.value = book.id
+  Object.assign(editForm, {
+    title: book.title,
+    author: book.author,
+    uniqueCode: book.uniqueCode,
+    section: book.section,
+    shelfNo: book.shelfNo,
+    totalCopies: book.totalCopies,
+    description: book.description || '',
+    coverColor: book.coverColor || colors[Math.floor(Math.random() * colors.length)],
+  })
+  editMessage.value = ''
+  editSuccess.value = false
+  showEditModal.value = true
+}
+
+function closeEdit() {
+  showEditModal.value = false
+  editMessage.value = ''
+  editingBookId.value = null
+}
+
+function handleUpdateBook() {
+  editMessage.value = ''
+  const existing = bookStore.getBookByCode(editForm.uniqueCode)
+  if (existing && existing.id !== editingBookId.value) {
+    editMessage.value = 'A book with this code already exists!'
+    editSuccess.value = false
+    return
+  }
+  bookStore.updateBook(editingBookId.value, { ...editForm })
+  editMessage.value = 'Book updated successfully!'
+  editSuccess.value = true
+  setTimeout(() => { closeEdit() }, 800)
+}
+
 function confirmDelete(book) {
   const activeLoans = borrowStore.getAllActiveRecords().filter(r => r.bookId === book.id)
   if (activeLoans.length > 0) {
-    warningMessage.value = `Cannot delete '${book.title}'. There are currently ${activeLoans.length} active loan(s) for this book.`
+    warnedBook.value = book
+    warnedLoans.value = activeLoans.length
     showWarningModal.value = true
     return
   }
@@ -177,4 +277,15 @@ function deleteBook() { bookStore.deleteBook(bookToDelete.value.id); showDeleteM
 .alert { padding: 10px 14px; border-radius: var(--radius); font-size: 0.85rem; text-align: center; }
 .alert-success { background: var(--success-light); color: var(--success); }
 .alert-danger { background: var(--danger-light); color: var(--danger); }
+
+.warn-body { display: flex; gap: 16px; align-items: flex-start; }
+.warn-icon {
+  width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--danger-light); color: var(--danger);
+}
+.warn-text { flex: 1; min-width: 0; }
+.warn-book { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.warn-msg { font-size: 0.88rem; color: var(--text-secondary); line-height: 1.55; }
+.warn-count { color: var(--danger); }
 </style>

@@ -33,6 +33,7 @@ const routes = [
       { path: 'renew', name: 'RenewBook', component: () => import('../views/user/RenewBookView.vue') },
       { path: 'notifications', name: 'Notifications', component: () => import('../views/user/NotificationsView.vue') },
       { path: 'profile', name: 'Profile', component: () => import('../views/user/ProfileView.vue') },
+      { path: 'chat', name: 'LibraryChat', component: () => import('../views/user/ChatView.vue') },
     ],
   },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('../views/NotFoundView.vue') },

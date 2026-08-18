@@ -5,16 +5,26 @@
       <button v-if="notifications.length > 0" class="btn btn-ghost btn-sm" @click="markAllRead">Mark all as read</button>
     </div>
 
-    <div v-if="notifications.length === 0" class="card">
+    <div v-if="isLoading" class="card">
+      <div class="empty-state"><div class="empty-state-icon">⏳</div><p class="empty-state-text">Loading notifications...</p></div>
+    </div>
+
+    <div v-else-if="notifications.length === 0" class="card">
       <div class="empty-state">
         <div class="empty-state-icon">🔔</div>
         <p class="empty-state-text">No notifications</p>
-        <p class="empty-state-sub">You'll receive alerts for due books and renewal updates.</p>
+        <p class="empty-state-sub">You'll receive alerts for due books and renewal updates from the library.</p>
       </div>
     </div>
 
     <div v-else class="notif-list">
-      <div v-for="notif in notifications" :key="notif.id" class="notif-item card" :class="{ unread: !notif.readStatus }" @click="markRead(notif.id)">
+      <div
+        v-for="notif in notifications"
+        :key="notif.id"
+        class="notif-item card"
+        :class="{ unread: !notif.readStatus }"
+        @click="markRead(notif.id)"
+      >
         <div class="notif-icon" :class="notif.type">
           <span v-if="notif.type === 'due_soon'">⏰</span>
           <span v-else-if="notif.type === 'overdue'">⚠️</span>
@@ -34,21 +44,27 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import { useNotificationStore } from '../../stores/notifications'
 
 const auth = useAuthStore()
 const notifStore = useNotificationStore()
+const isLoading = ref(false)
 
 const notifications = computed(() => notifStore.getMemberNotifications(auth.currentUser?.id))
 
-onMounted(() => { notifStore.runDueSoonCheck() })
+onMounted(async () => {
+  isLoading.value = true
+  await notifStore.fetchMemberNotifications(auth.currentUser?.id)
+  isLoading.value = false
+})
 
-function markRead(id) { notifStore.markAsRead(id) }
-function markAllRead() { notifStore.markAllAsRead(auth.currentUser?.id) }
+async function markRead(id) { await notifStore.markAsRead(id) }
+async function markAllRead() { await notifStore.markAllAsRead(auth.currentUser?.id) }
 
 function formatTime(isoString) {
+  if (!isoString) return ''
   const date = new Date(isoString)
   const now = new Date()
   const diffMs = now - date

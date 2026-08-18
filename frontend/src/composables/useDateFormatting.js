@@ -12,14 +12,8 @@ export function useDateFormatting() {
     return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
   }
 
-  // Format timestamp to date and time string
-  function formatDateTime(timestamp) {
-    return `${formatDate(timestamp)} ${formatTime(timestamp)}`
-  }
-
   return {
     formatDate,
     formatTime,
-    formatDateTime,
   }
 }

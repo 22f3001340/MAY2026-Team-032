@@ -41,13 +41,11 @@
 <script setup>
 import { computed } from 'vue'
 import { useAuthStore } from '../../stores/auth'
-import { useBookStore } from '../../stores/books'
 import { useBorrowStore } from '../../stores/borrows'
 import { useLoanHelpers } from '../../composables/useLoanHelpers'
 import { useLookupHelpers } from '../../composables/useLookupHelpers'
 
 const auth = useAuthStore()
-const bookStore = useBookStore()
 const borrowStore = useBorrowStore()
 const { isOverdue, isDueSoon } = useLoanHelpers()
 const { getBook } = useLookupHelpers()

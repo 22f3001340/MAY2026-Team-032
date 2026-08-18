@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { useNotificationStore } from '../../stores/notifications'
@@ -33,12 +33,6 @@ const initials = computed(() => {
 
 const unreadCount = computed(() => {
   return notifStore.getUnreadCount(auth.currentUser?.id || 0)
-})
-
-onMounted(() => {
-  if (!auth.isAdmin) {
-    notifStore.runDueSoonCheck()
-  }
 })
 
 function handleLogout() {

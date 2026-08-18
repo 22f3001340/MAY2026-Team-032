@@ -81,6 +81,20 @@ export const useBookStore = defineStore('books', () => {
     }
   }
 
+  // ── Item #6: Book Recommendations ────────────────────────────────────────
+  const recommendations = ref([])
+
+  async function fetchRecommendations(limit = 5) {
+    try {
+      const response = await apiFetch(`/books/recommendations?limit=${limit}`)
+      if (response.ok) {
+        recommendations.value = await response.json()
+      }
+    } catch (e) {
+      console.error('Failed to fetch recommendations', e)
+    }
+  }
+
   function getBook(id) {
     return books.value.find(b => b.id === Number(id))
   }
@@ -116,8 +130,8 @@ export const useBookStore = defineStore('books', () => {
   }
 
   return { 
-    books, sections, totalBooks, availableBooks, issuedBooks, 
+    books, sections, totalBooks, availableBooks, issuedBooks, recommendations,
     fetchBooks, addBook, updateBook, deleteBook, getBook, 
-    getBookByCode, searchBooks, updateAvailability, getBookStatus 
+    getBookByCode, searchBooks, updateAvailability, getBookStatus, fetchRecommendations
   }
 })

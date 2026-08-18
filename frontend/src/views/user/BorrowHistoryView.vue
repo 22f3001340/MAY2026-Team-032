@@ -2,6 +2,7 @@
   <div class="page-container">
     <div class="page-header">
       <h2 class="page-title">Borrow History</h2>
+      <span class="badge badge-primary">{{ totalCount }} records</span>
     </div>
     <div class="card">
       <div class="table-container">
@@ -20,14 +21,14 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="record in records" :key="record.id">
+            <tr v-for="record in pagedRecords" :key="record.id">
               <td><code class="book-code">{{ getBook(record.bookId)?.uniqueCode }}</code></td>
               <td class="font-medium">{{ getBookTitle(record.bookId) }}</td>
               <td>{{ getBook(record.bookId)?.section }}</td>
               <td>{{ formatDate(record.issueDate) }}</td>
               <td>{{ formatDate(record.dueDate) }}</td>
               <td>{{ formatDate(record.returnDate) }}</td>
-              <td>{{ record.renewals }}</td>
+              <td>{{ record.renewals || 0 }}</td>
               <td>
                 <span v-if="record.fineAmount > 0" class="text-danger">Rs.{{ record.fineAmount }}</span>
                 <span v-else class="text-secondary">—</span>
@@ -38,7 +39,7 @@
                 <span v-else class="badge badge-info">Active</span>
               </td>
             </tr>
-            <tr v-if="records.length === 0">
+            <tr v-if="pagedRecords.length === 0">
               <td colspan="9">
                 <div class="empty-state">
                   <div class="empty-state-icon">📋</div>
@@ -50,23 +51,44 @@
           </tbody>
         </table>
       </div>
+
+      <!-- Item #8: Pagination for borrow records -->
+      <div class="pagination" v-if="totalCount > pageSize">
+        <button class="btn btn-ghost btn-sm" :disabled="currentPage <= 1" @click="prevPage">← Prev</button>
+        <span class="page-info">Page {{ currentPage }} of {{ totalPages }}</span>
+        <button class="btn btn-ghost btn-sm" :disabled="currentPage >= totalPages" @click="nextPage">Next →</button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 import { useAuthStore } from '../../stores/auth'
-import { useBookStore } from '../../stores/books'
 import { useBorrowStore } from '../../stores/borrows'
 import { useLookupHelpers } from '../../composables/useLookupHelpers'
 
 const auth = useAuthStore()
-const bookStore = useBookStore()
 const borrowStore = useBorrowStore()
 const { getBook, getBookTitle } = useLookupHelpers()
 
-const records = computed(() => [...borrowStore.getMemberRecords(auth.currentUser?.id)].reverse())
+const pageSize = 20
+const currentPage = ref(1)
+const totalCount = ref(0)
+
+const allRecords = computed(() => [...borrowStore.getMemberRecords(auth.currentUser?.id)].reverse())
+const totalPages = computed(() => Math.ceil(allRecords.value.length / pageSize))
+const pagedRecords = computed(() => {
+  const start = (currentPage.value - 1) * pageSize
+  return allRecords.value.slice(start, start + pageSize)
+})
+
+watchEffect(() => {
+  totalCount.value = allRecords.value.length
+})
+
+function prevPage() { if (currentPage.value > 1) currentPage.value-- }
+function nextPage() { if (currentPage.value < totalPages.value) currentPage.value++ }
 
 function formatDate(dateStr) {
   if (!dateStr) return '—'
@@ -80,4 +102,9 @@ function formatDate(dateStr) {
 .book-code { background: var(--bg); padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; }
 .text-danger { color: var(--danger); font-weight: 600; }
 .text-secondary { color: var(--text-light); }
+.pagination {
+  display: flex; align-items: center; justify-content: center; gap: 16px;
+  padding: 14px 20px; border-top: 1px solid var(--border-light);
+}
+.page-info { font-size: 0.85rem; color: var(--text-secondary); }
 </style>

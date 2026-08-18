@@ -3,7 +3,7 @@
     <div class="page-header">
       <h2 class="page-title">Renew Book</h2>
     </div>
-    <div v-if="eligibleRecords.length === 0 && recentRequests.length === 0" class="card">
+    <div v-if="eligibleRecords.length === 0 && allRenewalRequests.length === 0" class="card">
       <div class="empty-state">
         <div class="empty-state-icon">🔄</div>
         <p class="empty-state-text">No books eligible for renewal</p>
@@ -23,7 +23,7 @@
               <h4>{{ getBook(record.bookId)?.title }}</h4>
               <p class="renew-meta">{{ getBook(record.bookId)?.uniqueCode }} · {{ getBook(record.bookId)?.section }}</p>
               <p class="renew-dates">
-                Due: {{ formatDate(record.dueDate) }} · Renewals: {{ record.renewals }} / {{ borrowStore.MAX_RENEWALS }}
+                Due: {{ formatDate(record.dueDate) }} · Renewals: {{ record.renewals || 0 }} / {{ borrowStore.MAX_RENEWALS }}
               </p>
               <p class="renew-ext">Extension: +{{ borrowStore.RENEWAL_DAYS }} days</p>
             </div>
@@ -31,18 +31,21 @@
           <div class="renew-action">
             <button
               class="btn btn-primary btn-sm"
-              :disabled="!borrowStore.canRenew(record.id) || hasPendingRequest(record.id)"
+              :disabled="!borrowStore.canRenew(record.id) || hasPendingRequest(record.id) || submittingId === record.id"
               @click="handleRenew(record.id)"
             >
-              {{ hasPendingRequest(record.id) ? '⏳ Pending' : '🔄 Request Renewal' }}
+              <span v-if="submittingId === record.id">⏳ Requesting...</span>
+              <span v-else-if="hasPendingRequest(record.id)">⏳ Pending Review</span>
+              <span v-else>🔄 Request Renewal</span>
             </button>
             <span v-if="!borrowStore.canRenew(record.id)" class="limit-text">Limit reached</span>
+            <span v-if="renewError[record.id]" class="error-text">{{ renewError[record.id] }}</span>
           </div>
         </div>
       </div>
     </div>
 
-    <div v-if="recentRequests.length > 0" class="renew-section" style="margin-top: 32px;">
+    <div v-if="allRenewalRequests.length > 0" class="renew-section" style="margin-top: 32px;">
       <h2 style="font-size: 1.15rem; margin-bottom: 16px;">My Renewal Requests</h2>
       <div class="card">
         <div class="table-container">
@@ -51,7 +54,7 @@
               <tr><th>Book</th><th>Requested</th><th>New Due Date</th><th>Status</th><th>Reason</th></tr>
             </thead>
             <tbody>
-              <tr v-for="r in recentRequests" :key="r.id">
+              <tr v-for="r in allRenewalRequests" :key="r.id">
                 <td class="font-medium">{{ getBookTitle(r.bookId) }}</td>
                 <td>{{ formatDate(r.requestDate) }}</td>
                 <td>{{ formatDate(r.requestedDueDate) }}</td>
@@ -69,24 +72,38 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useAuthStore } from '../../stores/auth'
-import { useBookStore } from '../../stores/books'
 import { useBorrowStore } from '../../stores/borrows'
 import { useLookupHelpers } from '../../composables/useLookupHelpers'
 
 const auth = useAuthStore()
-const bookStore = useBookStore()
 const borrowStore = useBorrowStore()
 const { getBook, getBookTitle } = useLookupHelpers()
 
 const userId = computed(() => auth.currentUser?.id)
-const eligibleRecords = computed(() => borrowStore.getActiveRecords(userId.value).filter(r => r.status === 'active'))
-const recentRequests = computed(() => [...borrowStore.getMemberRenewalRequests(userId.value)].reverse())
+const submittingId = ref(null)
+const renewError = ref({})
 
-function hasPendingRequest(loanId) { return borrowStore.renewalRequests.some(r => r.loanId === loanId && r.status === 'pending') }
-function statusClass(status) { return { approved: 'badge-success', rejected: 'badge-danger', pending: 'badge-warning' }[status] || 'badge-info' }
-function handleRenew(loanId) { borrowStore.requestRenewal(loanId, userId.value) }
+const eligibleRecords = computed(() => borrowStore.getActiveRecords(userId.value).filter(r => r.status === 'active'))
+const allRenewalRequests = computed(() => [...borrowStore.getMemberRenewalRequests(userId.value)].reverse())
+
+function hasPendingRequest(loanId) {
+  return borrowStore.renewalRequests.some(r => r.loanId === loanId && r.status === 'pending')
+}
+function statusClass(status) {
+  return { approved: 'badge-success', rejected: 'badge-danger', pending: 'badge-warning' }[status] || 'badge-info'
+}
+
+async function handleRenew(loanId) {
+  submittingId.value = loanId
+  renewError.value[loanId] = ''
+  const result = await borrowStore.requestRenewal(loanId, userId.value)
+  if (!result.success) {
+    renewError.value[loanId] = result.message
+  }
+  submittingId.value = null
+}
 
 function formatDate(dateStr) {
   if (!dateStr) return '—'
@@ -113,6 +130,7 @@ function formatDate(dateStr) {
 .renew-ext { font-size: 0.78rem; color: var(--success); margin-top: 2px; font-weight: 500; }
 .renew-action { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .limit-text { font-size: 0.72rem; color: var(--text-light); }
+.error-text { font-size: 0.72rem; color: var(--danger); }
 .font-medium { font-weight: 500; }
 .text-secondary { color: var(--text-secondary); font-size: 0.82rem; }
 </style>

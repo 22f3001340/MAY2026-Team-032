@@ -5,33 +5,19 @@ import { apiFetch } from '../composables/api'
 export const useActivityLogStore = defineStore('activityLog', () => {
   const logs = ref([])
 
-  // Fetch logs from backend
-  async function fetchLogs() {
+  // Fetch logs from backend with pagination support (Item #9)
+  async function fetchLogs(skip = 0, limit = 100) {
     try {
-      const response = await apiFetch('/logs/?limit=1000')
+      const response = await apiFetch(`/logs/?skip=${skip}&limit=${limit}`)
       if (response.ok) {
         const result = await response.json()
         logs.value = result.data || []
+        return { total: result.total_count, page: result.page }
       }
     } catch (e) {
-      console.error("Failed to fetch logs", e)
+      console.error('Failed to fetch logs', e)
     }
-  }
-
-  // Keep addLog for frontend-only events like 'reminder_sent'
-  // Note: These will only stay in memory for the current session.
-  function addLog(type, bookTitle, bookCode, memberName, memberCode, details = '') {
-    const log = {
-      id: Date.now() + Math.random(),
-      type,
-      bookTitle,
-      bookCode,
-      memberName,
-      memberCode,
-      timestamp: new Date().toISOString(),
-      details,
-    }
-    logs.value.unshift(log)
+    return { total: 0 }
   }
 
   function getFilteredLogs(search = '', typeFilter = '') {
@@ -62,5 +48,5 @@ export const useActivityLogStore = defineStore('activityLog', () => {
     return result.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
   }
 
-  return { logs, fetchLogs, addLog, getFilteredLogs }
+  return { logs, fetchLogs, getFilteredLogs }
 })
