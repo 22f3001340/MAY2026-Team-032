@@ -1,0 +1,2182 @@
+openapi: 3.1.0
+info:
+  title: LibStack API
+  version: 0.1.0
+paths:
+
+  /api/chat:
+    post:
+      summary: Send a message to the Agentic Chatbot
+      tags: [Chatbot]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                  example: "Do you have any books on space?"
+      responses:
+        '200':
+          description: Successful response from the agent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  response:
+                    type: string
+                    example: "Yes, we have 'The Martian' available."
+
+  /api/books/recommendations:
+    get:
+      summary: Get personalized book recommendations for the logged in user
+      tags: [Books]
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 5
+          description: Number of recommendations to return
+      responses:
+        '200':
+          description: A list of recommended books
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+  /api/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register
+      operationId: register_api_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+      description: 'Register.
+
+
+        **User Story:** As a member, I need to register.'
+  /api/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Login
+      operationId: login_api_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+      description: 'Login.
+
+
+        **User Story:** As a member, I need to login.'
+  /api/auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: Logout
+      operationId: logout_api_auth_logout_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+      description: 'Logout.
+
+
+        **User Story:** As a member, I need to logout.'
+  /api/auth/me:
+    get:
+      tags:
+        - Authentication
+      summary: Get Me
+      description: 'Retrieve the current authenticated user profile.
+
+
+        **User Story:** As a member, I need to get me.'
+      operationId: get_me_api_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+    patch:
+      tags:
+        - Authentication
+      summary: Update Me
+      description: 'Update current user profile info.
+
+
+        **User Story:** As a member, I need to update me.'
+      operationId: update_me_api_auth_me_patch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/auth/password:
+    put:
+      tags:
+        - Authentication
+      summary: Update Password
+      description: 'Update current user password.
+
+
+        **User Story:** As a member, I need to update password.'
+      operationId: update_password_api_auth_password_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPasswordUpdate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/auth/users:
+    get:
+      tags:
+        - Authentication
+      summary: Get Users
+      description: 'Retrieve all users from the database.
+
+
+        **User Story:** As a admin, I need to get users.'
+      operationId: get_users_api_auth_users_get
+      parameters:
+        - name: skip
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            title: Skip
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserResponse'
+                title: Response Get Users Api Auth Users Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/books/:
+    get:
+      tags:
+        - Books
+      summary: Get Books
+      description: 'Retrieve all books from the database.
+
+
+        **User Story:** As a member, I need to get books.'
+      operationId: get_books_api_books__get
+      parameters:
+        - name: skip
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            title: Skip
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            title: Limit
+        - name: search
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: 'null'
+            title: Search
+        - name: category
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: 'null'
+            title: Category
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBooksResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+    post:
+      tags:
+        - Books
+      summary: Create Book
+      description: 'Add a new book to the library.
+
+
+        **User Story:** As a admin, I need to create book.'
+      operationId: create_book_api_books__post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/books/{book_id}:
+    get:
+      tags:
+        - Books
+      summary: Get Book
+      description: 'Retrieve a single book by its integer ID.
+
+
+        **User Story:** As a member, I need to get book.'
+      operationId: get_book_api_books__book_id__get
+      parameters:
+        - name: book_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Book Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+    put:
+      tags:
+        - Books
+      summary: Update Book
+      description: 'Update an existing book''s details.
+
+
+        **User Story:** As a admin, I need to update book.'
+      operationId: update_book_api_books__book_id__put
+      parameters:
+        - name: book_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Book Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+    delete:
+      tags:
+        - Books
+      summary: Delete Book
+      description: 'Remove a book from the catalog entirely.
+
+
+        **User Story:** As a admin, I need to delete book.'
+      operationId: delete_book_api_books__book_id__delete
+      parameters:
+        - name: book_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Book Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/borrows/issue:
+    post:
+      tags:
+        - Circulation
+      summary: Issue Book
+      operationId: issue_book_api_borrows_issue_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BorrowRecordCreate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BorrowRecordResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+      description: 'Issue Book.
+
+
+        **User Story:** As a member, I need to issue book.'
+  /api/borrows/return/{loan_id}:
+    post:
+      tags:
+        - Circulation
+      summary: Return Book
+      operationId: return_book_api_borrows_return__loan_id__post
+      parameters:
+        - name: loan_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Loan Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BorrowRecordResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+      description: 'Return Book.
+
+
+        **User Story:** As a member, I need to return book.'
+  /api/borrows/pay-fine/{loan_id}:
+    post:
+      tags:
+        - Circulation
+      summary: Pay Fine
+      operationId: pay_fine_api_borrows_pay_fine__loan_id__post
+      parameters:
+        - name: loan_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Loan Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+      description: 'Pay Fine.
+
+
+        **User Story:** As a member, I need to pay fine.'
+  /api/borrows/:
+    get:
+      tags:
+        - Circulation
+      summary: Get All Borrows
+      description: 'Retrieve all borrow records.
+
+
+        **User Story:** As a member, I need to get all borrows.'
+      operationId: get_all_borrows_api_borrows__get
+      parameters:
+        - name: skip
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            title: Skip
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBorrowResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/borrows/member/{member_id}:
+    get:
+      tags:
+        - Circulation
+      summary: Get Member Borrows
+      description: 'Retrieve all borrow records for a specific member_id.
+
+
+        **User Story:** As a member, I need to get member borrows.'
+      operationId: get_member_borrows_api_borrows_member__member_id__get
+      parameters:
+        - name: member_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Member Id
+        - name: skip
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            title: Skip
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBorrowResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/services/renewals/request:
+    post:
+      tags:
+        - Services
+      summary: Request Renewal
+      description: 'Member submits a request to renew a book.
+
+
+        **User Story:** As a member, I need to request renewal.'
+      operationId: request_renewal_api_services_renewals_request_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenewalRequestCreate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenewalRequestResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/services/renewals/{request_id}/approve:
+    put:
+      tags:
+        - Services
+      summary: Approve Renewal
+      description: 'Admin approves a renewal request.
+
+
+        **User Story:** As a admin, I need to approve renewal.'
+      operationId: approve_renewal_api_services_renewals__request_id__approve_put
+      parameters:
+        - name: request_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Request Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenewalRequestResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/services/renewals/{request_id}/reject:
+    put:
+      tags:
+        - Services
+      summary: Reject Renewal
+      description: 'Admin rejects a renewal request.
+
+
+        **User Story:** As a admin, I need to reject renewal.'
+      operationId: reject_renewal_api_services_renewals__request_id__reject_put
+      parameters:
+        - name: request_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Request Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectionBody'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenewalRequestResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/services/renewals:
+    get:
+      tags:
+        - Services
+      summary: Get Renewals
+      description: 'Admin endpoint to view pending renewals.
+
+
+        **User Story:** As a admin, I need to get renewals.'
+      operationId: get_renewals_api_services_renewals_get
+      parameters:
+        - name: skip
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            title: Skip
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RenewalRequestResponse'
+                title: Response Get Renewals Api Services Renewals Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/services/notifications/member/{member_id}:
+    get:
+      tags:
+        - Services
+      summary: Get Member Notifications
+      description: 'Fetch all notifications for a specific member, ordered by newest
+        first.
+
+
+        **User Story:** As a member, I need to get member notifications.'
+      operationId: get_member_notifications_api_services_notifications_member__member_id__get
+      parameters:
+        - name: member_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Member Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationResponse'
+                title: Response Get Member Notifications Api Services Notifications
+                  Member  Member Id  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/services/notifications/{notification_id}/read:
+    put:
+      tags:
+        - Services
+      summary: Mark Notification Read
+      description: 'Mark a specific notification as read.
+
+
+        **User Story:** As a member, I need to mark notification read.'
+      operationId: mark_notification_read_api_services_notifications__notification_id__read_put
+      parameters:
+        - name: notification_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            title: Notification Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+  /api/logs/:
+    get:
+      tags:
+        - Audit Logs
+      summary: Get All Logs
+      description: 'Retrieve all activity logs from the database, ordered by newest
+        first.
+
+
+        **User Story:** As a admin, I need to get all logs.'
+      operationId: get_all_logs_api_logs__get
+      parameters:
+        - name: skip
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            title: Skip
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+            title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLogResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '400':
+          description: Bad Request - Business logic violation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+components:
+  schemas:
+    ActivityLogResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        type:
+          type: string
+          title: Type
+        bookCode:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Bookcode
+        memberCode:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Membercode
+        timestamp:
+          type: string
+          format: date-time
+          title: Timestamp
+        details:
+          type: string
+          title: Details
+      type: object
+      required:
+        - id
+        - type
+        - timestamp
+        - details
+      title: ActivityLogResponse
+    BookCreate:
+      properties:
+        uniqueCode:
+          type: string
+          title: Uniquecode
+        title:
+          type: string
+          title: Title
+        author:
+          type: string
+          title: Author
+        section:
+          type: string
+          title: Section
+        shelfNo:
+          type: string
+          title: Shelfno
+        totalCopies:
+          type: integer
+          title: Totalcopies
+          default: 1
+      type: object
+      required:
+        - uniqueCode
+        - title
+        - author
+        - section
+        - shelfNo
+      title: BookCreate
+    BookResponse:
+      properties:
+        uniqueCode:
+          type: string
+          title: Uniquecode
+        title:
+          type: string
+          title: Title
+        author:
+          type: string
+          title: Author
+        section:
+          type: string
+          title: Section
+        shelfNo:
+          type: string
+          title: Shelfno
+        totalCopies:
+          type: integer
+          title: Totalcopies
+          default: 1
+        id:
+          type: integer
+          title: Id
+        availableCopies:
+          type: integer
+          title: Availablecopies
+      type: object
+      required:
+        - uniqueCode
+        - title
+        - author
+        - section
+        - shelfNo
+        - id
+        - availableCopies
+      title: BookResponse
+    BookUpdate:
+      properties:
+        uniqueCode:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Uniquecode
+        title:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Title
+        author:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Author
+        section:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Section
+        shelfNo:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Shelfno
+        totalCopies:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          title: Totalcopies
+        availableCopies:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          title: Availablecopies
+      type: object
+      title: BookUpdate
+    BorrowRecordCreate:
+      properties:
+        memberId:
+          type: integer
+          title: Memberid
+        bookId:
+          type: integer
+          title: Bookid
+      type: object
+      required:
+        - memberId
+        - bookId
+      title: BorrowRecordCreate
+    BorrowRecordResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        memberId:
+          type: integer
+          title: Memberid
+        bookId:
+          type: integer
+          title: Bookid
+        issueDate:
+          type: string
+          format: date-time
+          title: Issuedate
+        dueDate:
+          type: string
+          format: date-time
+          title: Duedate
+        returnDate:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+          title: Returndate
+        fineAmount:
+          type: number
+          title: Fineamount
+        renewals:
+          type: integer
+          title: Renewals
+        status:
+          type: string
+          title: Status
+      type: object
+      required:
+        - id
+        - memberId
+        - bookId
+        - issueDate
+        - dueDate
+        - fineAmount
+        - renewals
+        - status
+      title: BorrowRecordResponse
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    LoginRequest:
+      properties:
+        email:
+          type: string
+          title: Email
+        password:
+          type: string
+          title: Password
+      type: object
+      required:
+        - email
+        - password
+      title: LoginRequest
+    NotificationResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        memberId:
+          type: integer
+          title: Memberid
+        bookId:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          title: Bookid
+        type:
+          type: string
+          title: Type
+        message:
+          type: string
+          title: Message
+        sentAt:
+          type: string
+          format: date-time
+          title: Sentat
+        readStatus:
+          type: boolean
+          title: Readstatus
+      type: object
+      required:
+        - id
+        - memberId
+        - type
+        - message
+        - sentAt
+        - readStatus
+      title: NotificationResponse
+    PaginatedBooksResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/BookResponse'
+          type: array
+          title: Data
+        total_count:
+          type: integer
+          title: Total Count
+        page:
+          type: integer
+          title: Page
+      type: object
+      required:
+        - data
+        - total_count
+        - page
+      title: PaginatedBooksResponse
+    PaginatedBorrowResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/BorrowRecordResponse'
+          type: array
+          title: Data
+        total_count:
+          type: integer
+          title: Total Count
+        page:
+          type: integer
+          title: Page
+      type: object
+      required:
+        - data
+        - total_count
+        - page
+      title: PaginatedBorrowResponse
+    PaginatedLogResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ActivityLogResponse'
+          type: array
+          title: Data
+        total_count:
+          type: integer
+          title: Total Count
+        page:
+          type: integer
+          title: Page
+      type: object
+      required:
+        - data
+        - total_count
+        - page
+      title: PaginatedLogResponse
+    RejectionBody:
+      properties:
+        rejectionReason:
+          type: string
+          title: Rejectionreason
+      type: object
+      required:
+        - rejectionReason
+      title: RejectionBody
+    RenewalRequestCreate:
+      properties:
+        loanId:
+          type: integer
+          title: Loanid
+        memberId:
+          type: integer
+          title: Memberid
+        bookId:
+          type: integer
+          title: Bookid
+      type: object
+      required:
+        - loanId
+        - memberId
+        - bookId
+      title: RenewalRequestCreate
+    RenewalRequestResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        loanId:
+          type: integer
+          title: Loanid
+        memberId:
+          type: integer
+          title: Memberid
+        bookId:
+          type: integer
+          title: Bookid
+        requestDate:
+          type: string
+          format: date-time
+          title: Requestdate
+        requestedDueDate:
+          type: string
+          format: date-time
+          title: Requestedduedate
+        status:
+          type: string
+          title: Status
+        rejectionReason:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Rejectionreason
+      type: object
+      required:
+        - id
+        - loanId
+        - memberId
+        - bookId
+        - requestDate
+        - requestedDueDate
+        - status
+      title: RenewalRequestResponse
+    UserCreate:
+      properties:
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        contact:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Contact
+        role:
+          type: string
+          title: Role
+          default: member
+        password:
+          type: string
+          title: Password
+      type: object
+      required:
+        - name
+        - email
+        - password
+      title: UserCreate
+    UserPasswordUpdate:
+      properties:
+        current_password:
+          type: string
+          title: Current Password
+        new_password:
+          type: string
+          title: New Password
+      type: object
+      required:
+        - current_password
+        - new_password
+      title: UserPasswordUpdate
+    UserResponse:
+      properties:
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        contact:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Contact
+        role:
+          type: string
+          title: Role
+          default: member
+        id:
+          type: integer
+          title: Id
+        memberCode:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Membercode
+        joinDate:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+          title: Joindate
+      type: object
+      required:
+        - name
+        - email
+        - id
+      title: UserResponse
+    UserUpdate:
+      properties:
+        name:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Name
+        contact:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Contact
+      type: object
+      title: UserUpdate
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+              - type: string
+              - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+        - loc
+        - msg
+        - type
+      title: ValidationError

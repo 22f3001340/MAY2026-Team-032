@@ -1,0 +1,67 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+__pycache__/
+*.pyc
+# Python / Virtual Environment
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Databases (Local SQLite files)
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment Variables / Secrets
+.env
+
+# Temporary Test Outputs, Logs & Scratch Scripts
+pytest_output.txt
+*.log
+generate_report.py
+generate_yaml.py
+fix.py
+
+# OS Specific Files
+.DS_Store
+Thumbs.db
+
+# Node / Frontend (if not already handled)
+node_modules/
+dist/
+venv/
+.env
+__pycache__/
+.pytest_cache/
+*.sqlite
+.chroma/
+update_report.py
+update_swagger.py
+clean_comments.py
