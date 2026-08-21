@@ -1,0 +1,12 @@
+node_modules
+__pycache__
+*.pyc
+.git
+.vscode
+backend/.env
+backend/libstack.db
+tests
+*.log
+docker-compose.yml
+Dockerfile
+Readme.md
