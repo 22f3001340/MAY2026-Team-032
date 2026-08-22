@@ -21,11 +21,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import BookTable from '../../components/common/BookTable.vue'
 import { useBookStore } from '../../stores/books'
 
 const bookStore = useBookStore()
-const query = ref('')
+const route = useRoute()
+const query = ref(route.query.q || '')
 const sectionFilter = ref('')
 
 const filteredBooks = computed(() => {
