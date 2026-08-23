@@ -32,6 +32,7 @@ const routes = [
       { path: 'history', name: 'BorrowHistory', component: () => import('../views/user/BorrowHistoryView.vue') },
       { path: 'renew', name: 'RenewBook', component: () => import('../views/user/RenewBookView.vue') },
       { path: 'notifications', name: 'Notifications', component: () => import('../views/user/NotificationsView.vue') },
+      { path: 'recommendations', name: 'Recommendations', component: () => import('../views/user/RecommendationsView.vue') },
       { path: 'profile', name: 'Profile', component: () => import('../views/user/ProfileView.vue') },
       { path: 'chat', name: 'LibraryChat', component: () => import('../views/user/ChatView.vue') },
     ],

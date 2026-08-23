@@ -24,6 +24,10 @@
         <span class="stat-chip-value">{{ totalActiveLoans }}</span>
         <span class="stat-chip-label">Active loans</span>
       </div>
+      <div class="stat-chip">
+        <span class="stat-chip-value stat-chip-fine">{{ totalFines }}</span>
+        <span class="stat-chip-label">Total fines</span>
+      </div>
     </div>
 
     <div class="toolbar">
@@ -81,15 +85,40 @@
             <strong>{{ getTotalCount(member.id) }}</strong>
             <span>Total loans</span>
           </div>
+          <div class="member-stat-divider"></div>
+          <div class="member-stat">
+            <strong :class="{ 'stat-fine': getTotalFines(member.id) > 0 }">Rs.{{ getTotalFines(member.id) }}</strong>
+            <span>Fines</span>
+          </div>
         </div>
 
         <div class="member-card-foot">
           <span class="badge" :class="getActiveCount(member.id) > 0 ? 'badge-info' : 'badge-primary'">
             {{ getActiveCount(member.id) > 0 ? 'Currently borrowing' : 'Member' }}
           </span>
+          <button class="btn-icon-danger" title="Delete member" @click="confirmDelete(member)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /></svg>
+          </button>
         </div>
       </div>
     </div>
+
+    <Modal v-if="showDeleteModal" title="Delete member" @close="closeDelete">
+      <div v-if="deleteMessage" class="alert alert-danger">{{ deleteMessage }}</div>
+      <div v-else class="delete-confirm">
+        <div class="delete-confirm-icon">⚠</div>
+        <p class="delete-confirm-text">
+          Are you sure you want to delete <strong>{{ deleteTarget?.name }}</strong> ({{ deleteTarget?.memberCode }})?
+          They will no longer be able to log in, and their history, fines and notifications will be retained for audit purposes.
+        </p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" @click="closeDelete">Cancel</button>
+        <button type="button" class="btn btn-danger" :disabled="deleting" @click="handleDelete">
+          {{ deleting ? 'Deleting…' : 'Delete Member' }}
+        </button>
+      </div>
+    </Modal>
 
     <Modal v-if="showRegisterModal" title="Register New Member" @close="closeRegister">
       <form @submit.prevent="handleRegister" class="modal-form">
@@ -139,11 +168,16 @@ const filter = ref('all')
 const showRegisterModal = ref(false)
 const regMessage = ref('')
 const regSuccess = ref(false)
+const showDeleteModal = ref(false)
+const deleteTarget = ref(null)
+const deleteMessage = ref('')
+const deleting = ref(false)
 
 const regForm = reactive({ name: '', email: '', contact: '', password: '' })
 
 const activeBorrowerCount = computed(() => auth.allMembers.filter(m => getActiveCount(m.id) > 0).length)
 const totalActiveLoans = computed(() => auth.allMembers.reduce((sum, m) => sum + getActiveCount(m.id), 0))
+const totalFines = computed(() => auth.allMembers.reduce((sum, m) => sum + getTotalFines(m.id), 0))
 
 const filteredMembers = computed(() => {
   let list = auth.allMembers
@@ -172,6 +206,15 @@ function avatarColor(member) {
 
 function getActiveCount(id) { return borrowStore.getActiveRecords(id).length }
 function getTotalCount(id) { return borrowStore.getMemberRecords(id).length }
+
+function getTotalFines(id) {
+  return borrowStore.getMemberRecords(id).reduce((sum, r) => {
+    if (r.status === 'returned' || r.returnDate) {
+      return sum + (r.fineAmount || 0)
+    }
+    return sum + Math.max(r.fineAmount || 0, borrowStore.calculateFine(r.dueDate))
+  }, 0)
+}
 
 function openRegister() {
   regMessage.value = ''
@@ -202,6 +245,31 @@ async function handleRegister() {
     regSuccess.value = false
   }
 }
+
+function confirmDelete(member) {
+  deleteTarget.value = member
+  deleteMessage.value = ''
+  showDeleteModal.value = true
+}
+
+function closeDelete() {
+  showDeleteModal.value = false
+  deleteTarget.value = null
+  deleteMessage.value = ''
+}
+
+async function handleDelete() {
+  if (!deleteTarget.value || deleting.value) return
+  deleting.value = true
+  deleteMessage.value = ''
+  const res = await auth.deleteMember(deleteTarget.value.id)
+  deleting.value = false
+  if (res.success) {
+    closeDelete()
+  } else {
+    deleteMessage.value = res.message || 'Failed to delete member'
+  }
+}
 </script>
 
 <style scoped>
@@ -216,6 +284,7 @@ async function handleRegister() {
   box-shadow: var(--shadow-sm);
 }
 .stat-chip-value { font-size: 1.5rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+.stat-chip-value.stat-chip-fine { color: var(--danger); }
 .stat-chip-label { font-size: 0.78rem; color: var(--text-secondary); }
 
 .toolbar { display: flex; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
@@ -280,10 +349,31 @@ async function handleRegister() {
 .member-stat { display: flex; flex-direction: column; gap: 1px; }
 .member-stat strong { font-size: 1.1rem; font-weight: 800; color: var(--text); }
 .member-stat strong.stat-hot { color: var(--primary); }
+.member-stat strong.stat-fine { color: var(--danger); }
 .member-stat span { font-size: 0.7rem; color: var(--text-light); }
 .member-stat-divider { flex: 1; height: 1px; background: var(--border-light); }
 
 .member-card-foot { display: flex; align-items: center; justify-content: space-between; }
+
+.btn-icon-danger {
+  width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-light);
+  background: transparent;
+  transition: all var(--transition);
+}
+.btn-icon-danger:hover { color: var(--danger); background: var(--danger-light); }
+
+.delete-confirm { text-align: center; padding: 8px 0; }
+.delete-confirm-icon {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--danger-light); color: var(--danger);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; font-weight: 700; margin: 0 auto 16px;
+}
+.delete-confirm-text { font-size: 0.95rem; color: var(--text-secondary); line-height: 1.6; }
+.delete-confirm-text strong { color: var(--text); }
 
 .modal-form { display: flex; flex-direction: column; gap: 16px; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }

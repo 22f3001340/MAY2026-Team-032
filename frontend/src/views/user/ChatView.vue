@@ -49,20 +49,36 @@
           <h3 class="welcome-title">Hi{{ auth.currentUser?.name ? ', ' + auth.currentUser.name.split(' ')[0] : '' }}! I'm your Library Assistant</h3>
           <p class="welcome-sub">Ask me about books, availability, and recommendations — I'll search the live library catalog for you.</p>
 
-          <div class="suggestion-grid">
-            <button
-              v-for="s in suggestions"
-              :key="s.text"
-              class="suggestion-chip"
-              @click="sendSuggestion(s.text)"
-            >
-              <span class="suggestion-icon">{{ s.icon }}</span>
-              <span class="suggestion-label">
-                <strong>{{ s.title }}</strong>
-                <small>{{ s.desc }}</small>
-              </span>
-            </button>
+          <div class="capability-heading">
+            <span class="capability-heading-bar"></span>
+            <strong>What can I ask?</strong>
+            <span class="capability-heading-bar"></span>
           </div>
+
+          <div class="capability-grid">
+            <div v-for="cap in capabilities" :key="cap.title" class="capability-card">
+              <div class="capability-head">
+                <span class="capability-icon">{{ cap.icon }}</span>
+                <div class="capability-label">
+                  <strong>{{ cap.title }}</strong>
+                  <small>{{ cap.desc }}</small>
+                </div>
+              </div>
+              <div class="capability-examples">
+                <button
+                  v-for="q in cap.examples"
+                  :key="q"
+                  class="example-chip"
+                  :disabled="isTyping"
+                  @click="sendSuggestion(q)"
+                >
+                  {{ q }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p class="or-type">or just type your own question below</p>
         </div>
 
         <!-- Messages -->
@@ -160,11 +176,44 @@ const userInitials = computed(() =>
   auth.currentUser?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'U'
 )
 
-const suggestions = [
-  { icon: '💻', title: 'Programming books', text: 'Recommend me a book on programming', desc: 'Get a curated pick' },
-  { icon: '🔬', title: 'Science section', text: 'What science books are available?', desc: 'Browse the catalog' },
-  { icon: '🐍', title: 'Python availability', text: 'Check availability of Python books', desc: 'Live inventory check' },
-  { icon: '🏆', title: 'Most popular', text: 'What are the most popular books?', desc: 'Top rated titles' },
+const capabilities = [
+  {
+    icon: '🔍',
+    title: 'Find a book',
+    desc: 'Search the catalog by title, author, or section',
+    examples: [
+      'Do you have "The Alchemist"?',
+      'Find books by the author of Atomic Habits',
+      'What books are in the Science section?',
+    ],
+  },
+  {
+    icon: '📦',
+    title: 'Check availability',
+    desc: 'Live stock status of any title',
+    examples: [
+      'Is Clean Code available right now?',
+      'How many copies of The Alchemist are in stock?',
+    ],
+  },
+  {
+    icon: '✨',
+    title: 'Get recommendations',
+    desc: 'Curated picks from our real catalog',
+    examples: [
+      'Recommend me a book on programming',
+      'Suggest a popular fiction book',
+    ],
+  },
+  {
+    icon: '💬',
+    title: 'Ask anything',
+    desc: 'General help about the library',
+    examples: [
+      'How do I renew a borrowed book?',
+      'How are late fines calculated?',
+    ],
+  },
 ]
 
 onMounted(() => {
@@ -409,29 +458,53 @@ async function sendMessage() {
 .welcome-title { font-size: 1.35rem; font-weight: 700; color: var(--text); }
 .welcome-sub { font-size: 0.92rem; color: var(--text-secondary); margin-top: 8px; margin-bottom: 28px; line-height: 1.6; }
 
-.suggestion-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.suggestion-chip {
-  display: flex; align-items: center; gap: 12px;
-  padding: 13px 14px; text-align: left;
-  border: 1px solid var(--border); border-radius: var(--radius-md);
-  background: var(--bg-card); color: var(--text);
-  transition: all var(--transition);
-  box-shadow: var(--shadow-sm);
+.capability-heading {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 14px; color: var(--text-light);
+  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
 }
-.suggestion-chip:hover {
+.capability-heading-bar { flex: 1; height: 1px; background: var(--border); }
+
+.capability-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.capability-card {
+  padding: 14px;
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--bg-card); text-align: left;
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition);
+}
+.capability-card:hover {
   transform: translateY(-2px);
   border-color: var(--primary);
-  background: var(--primary-light);
   box-shadow: var(--shadow-md);
 }
-.suggestion-icon {
-  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+.capability-head { display: flex; align-items: center; gap: 12px; }
+.capability-icon {
+  width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
   background: var(--bg); display: flex; align-items: center; justify-content: center;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
 }
-.suggestion-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.suggestion-label strong { font-size: 0.84rem; }
-.suggestion-label small { font-size: 0.72rem; color: var(--text-light); }
+.capability-label { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.capability-label strong { font-size: 0.86rem; }
+.capability-label small { font-size: 0.72rem; color: var(--text-light); }
+
+.capability-examples { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.example-chip {
+  padding: 8px 12px; text-align: left;
+  border: 1px dashed var(--border); border-radius: var(--radius);
+  background: var(--bg); color: var(--text-secondary);
+  font-size: 0.78rem; line-height: 1.4;
+  transition: all var(--transition);
+}
+.example-chip:hover:not(:disabled) {
+  border-color: var(--primary); border-style: solid;
+  background: var(--primary-light); color: var(--primary);
+}
+.example-chip:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.or-type {
+  margin-top: 18px; font-size: 0.78rem; color: var(--text-light);
+}
 
 /* Messages */
 .message-row {
@@ -595,7 +668,7 @@ async function sendMessage() {
   .chat-header { padding: 12px 16px; }
   .chat-inner { padding: 20px 12px 16px; gap: 14px; }
   .chat-input-area { padding: 10px 12px 12px; }
-  .suggestion-grid { grid-template-columns: 1fr; }
+  .capability-grid { grid-template-columns: 1fr; }
   .message-bubble { max-width: 82%; }
   .chat-header-actions .icon-btn span { display: none; }
   .chat-header-actions .icon-btn { padding: 8px; }

@@ -9,7 +9,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isLoggedIn = computed(() => !!currentUser.value)
   const isAdmin = computed(() => currentUser.value?.role === 'admin')
-  const allMembers = computed(() => users.value.filter(u => u.role === 'member'))
+  const allMembers = computed(() => users.value.filter(u => u.role === 'member' && u.is_active !== false))
 
   // ── Item #13: Refresh user session on load ─────────────────────────────────
   async function refreshCurrentUser() {
@@ -144,6 +144,22 @@ export const useAuthStore = defineStore('auth', () => {
     return users.value.find(u => u.id === id)
   }
 
+  async function deleteMember(id) {
+    try {
+      const response = await apiFetch(`/auth/users/${id}`, { method: 'DELETE' })
+      if (response.ok) {
+        const member = users.value.find(u => u.id === id)
+        if (member) member.is_active = false
+        return { success: true }
+      } else {
+        const err = await response.json()
+        return { success: false, message: err.detail || 'Failed to delete member' }
+      }
+    } catch (e) {
+      return { success: false, message: 'Network error occurred' }
+    }
+  }
+
   function getMemberByCode(code) {
     return users.value.find(u => u.memberCode === code && u.role === 'member')
   }
@@ -151,6 +167,6 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     currentUser, users, isLoggedIn, isAdmin, allMembers,
     login, register, registerMember, updateProfile, changePassword,
-    logout, getMember, getMemberByCode, fetchUsers, refreshCurrentUser
+    logout, getMember, getMemberByCode, fetchUsers, refreshCurrentUser, deleteMember
   }
 })

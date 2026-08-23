@@ -14,6 +14,7 @@ const notifStore = useNotificationStore()
 
 async function loadUserData() {
   if (authStore.isLoggedIn) {
+    await bookStore.fetchBooks()
     if (authStore.isAdmin) {
       await authStore.fetchUsers()
       await borrowStore.fetchAllBorrows()
@@ -32,7 +33,6 @@ onMounted(async () => {
   if (authStore.isLoggedIn) {
     await authStore.refreshCurrentUser()
   }
-  await bookStore.fetchBooks()
   await loadUserData()
 })
 

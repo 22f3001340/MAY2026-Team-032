@@ -21,6 +21,7 @@ const userLinks = [
   { to: '/user/history', icon: '📋', label: 'Borrow History' },
   { to: '/user/renew', icon: '🔄', label: 'Renew Book' },
   { to: '/user/notifications', icon: '🔔', label: 'Notifications' },
+  { to: '/user/recommendations', icon: '✨', label: 'Recommended for You' },
   { to: '/user/chat', icon: '🤖', label: 'AI Assistant' },
   { to: '/user/profile', icon: '👤', label: 'My Profile' },
 ]

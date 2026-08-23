@@ -83,15 +83,27 @@ export const useBookStore = defineStore('books', () => {
 
   // ── Item #6: Book Recommendations ────────────────────────────────────────
   const recommendations = ref([])
+  const recommendationsLoading = ref(false)
+  const recommendationsError = ref('')
 
   async function fetchRecommendations(limit = 5) {
+    recommendationsLoading.value = true
+    recommendationsError.value = ''
     try {
       const response = await apiFetch(`/books/recommendations?limit=${limit}`)
       if (response.ok) {
         recommendations.value = await response.json()
+        if (!recommendations.value.length) {
+          recommendationsError.value = 'No recommendations yet. Borrow a few books to get personalized picks.'
+        }
+      } else {
+        recommendationsError.value = 'Failed to load recommendations. Please try again.'
       }
     } catch (e) {
       console.error('Failed to fetch recommendations', e)
+      recommendationsError.value = 'Network error loading recommendations.'
+    } finally {
+      recommendationsLoading.value = false
     }
   }
 
@@ -131,6 +143,7 @@ export const useBookStore = defineStore('books', () => {
 
   return { 
     books, sections, totalBooks, availableBooks, issuedBooks, recommendations,
+    recommendationsLoading, recommendationsError,
     fetchBooks, addBook, updateBook, deleteBook, getBook, 
     getBookByCode, searchBooks, updateAvailability, getBookStatus, fetchRecommendations
   }

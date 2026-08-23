@@ -16,7 +16,7 @@
       <div class="renew-list">
         <div v-for="record in eligibleRecords" :key="record.id" class="renew-item card">
           <div class="renew-info">
-            <div class="renew-thumb" :style="{ background: getBook(record.bookId)?.coverColor }">
+            <div class="renew-thumb" :style="{ background: bookColor(getBook(record.bookId)) }">
               {{ getBook(record.bookId)?.title?.[0] }}
             </div>
             <div class="renew-details">
@@ -109,6 +109,15 @@ function formatDate(dateStr) {
   if (!dateStr) return '—'
   const date = new Date(dateStr)
   return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+function bookColor(book) {
+  if (book?.coverColor) return book.coverColor
+  const palette = ['#2563eb', '#7c3aed', '#0891b2', '#16a34a', '#d97706', '#dc2626', '#8b5cf6', '#db2777']
+  let hash = 0
+  const seed = book?.title || book?.uniqueCode || '?'
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
+  return palette[hash % palette.length]
 }
 </script>
 

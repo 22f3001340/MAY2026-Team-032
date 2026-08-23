@@ -26,7 +26,7 @@
         <div v-else class="card-list">
           <div v-for="record in activeRecords.slice(0, 5)" :key="record.id" class="list-item">
             <div class="list-item-left">
-              <div class="list-thumb" :style="{ background: getBook(record.bookId)?.coverColor }">{{ getBook(record.bookId)?.title?.[0] }}</div>
+              <div class="list-thumb" :style="{ background: bookColor(getBook(record.bookId)) }">{{ getBook(record.bookId)?.title?.[0] }}</div>
               <div>
                 <span class="list-item-title">{{ getBook(record.bookId)?.title }}</span>
                 <span class="list-item-sub">Due: {{ formatDate(record.dueDate) }} · {{ getBook(record.bookId)?.section }}</span>
@@ -130,6 +130,16 @@ function formatDate(dateStr) {
   const date = new Date(dateStr)
   return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
+
+function bookColor(book) {
+  if (book?.coverColor) return book.coverColor
+  const palette = ['#2563eb', '#7c3aed', '#0891b2', '#16a34a', '#d97706', '#dc2626', '#8b5cf6', '#db2777']
+  let hash = 0
+  const seed = book?.title || book?.uniqueCode || '?'
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
+  return palette[hash % palette.length]
+}
+
 const activeRecords = computed(() => borrowStore.getActiveRecords(userId.value))
 const dueSoonRecords = computed(() => borrowStore.getDueSoonRecords(userId.value))
 const overdueRecords = computed(() => borrowStore.getOverdueRecords(userId.value))

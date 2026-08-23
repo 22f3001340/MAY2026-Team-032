@@ -35,9 +35,9 @@ const unreadCount = computed(() => {
   return notifStore.getUnreadCount(auth.currentUser?.id || 0)
 })
 
-function handleLogout() {
-  auth.logout()
-  router.push('/login')
+async function handleLogout() {
+  await auth.logout()
+  window.location.href = '/login'
 }
 </script>
 
