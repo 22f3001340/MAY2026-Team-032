@@ -137,7 +137,7 @@ This is the easiest way to get the entire stack running with a single command.
 #### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/22f3001340/MAY2026-Team-032.git
 cd MAY2026-Team-032-02
 ```
 
@@ -225,7 +225,7 @@ For local development without Docker.
 #### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/22f3001340/MAY2026-Team-032.git
 cd MAY2026-Team-032-02
 ```
 
