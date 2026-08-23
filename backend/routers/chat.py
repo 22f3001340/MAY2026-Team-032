@@ -58,7 +58,7 @@ def check_book_availability(book_id: int, db=None) -> str:
         if db is None:
             db_session.close()
 
-available_models = ['gemini-3.5-flash', 'gemini-2.5-flash']
+available_models = ['gemini-3.6-flash', 'gemini-3.5-flash']
 
 
 system_instruction = (
