@@ -138,7 +138,7 @@ This is the easiest way to get the entire stack running with a single command.
 
 ```bash
 git clone https://github.com/22f3001340/MAY2026-Team-032.git
-cd MAY2026-Team-032-02
+cd MAY2026-Team-032
 ```
 
 #### 2. Configure Environment Variables
@@ -226,7 +226,7 @@ For local development without Docker.
 
 ```bash
 git clone https://github.com/22f3001340/MAY2026-Team-032.git
-cd MAY2026-Team-032-02
+cd MAY2026-Team-032
 ```
 
 #### 2. Backend Setup
